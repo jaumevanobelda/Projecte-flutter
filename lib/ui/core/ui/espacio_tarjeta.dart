@@ -1,11 +1,11 @@
-import 'package:entrega_1/data/models/espacio_dto.dart';
+import 'package:entrega_1/domain/models/espacio.dart';
 import 'package:entrega_1/ui/core/ui/texto.dart';
 import 'package:flutter/material.dart';
 
 class EspacioTarjeta extends StatelessWidget {
   const EspacioTarjeta({super.key, required this.espacio, this.onTap});
 
-  final EspacioDto espacio;
+  final Espacio espacio;
 
   final VoidCallback? onTap;
 
