@@ -1,38 +1,27 @@
-import 'package:entrega_1/data/repositories/espacios_repository.dart';
-import 'package:entrega_1/data/repositories/reservas_repository.dart';
-import 'package:entrega_1/data/repositories/usuarios_repository.dart';
-import 'package:entrega_1/data/services/datos_demo.dart';
-import 'package:entrega_1/data/services/datos_simulados_service.dart';
 import 'package:entrega_1/domain/models/reserva.dart';
 import 'package:entrega_1/ui/core/ui/reserva_tarjeta.dart';
 import 'package:entrega_1/ui/core/ui/texto.dart';
+import 'package:entrega_1/ui/reservas/viewmodels/mis_reservas_view_model.dart';
 import 'package:flutter/material.dart';
 
-class MisReservasScreen extends StatelessWidget {
-  const MisReservasScreen({super.key, this.reservas});
+class MisReservasScreen extends StatefulWidget {
+  const MisReservasScreen({super.key, this.viewModel, this.reservas});
 
+  final MisReservasViewModel? viewModel;
   final List<Reserva>? reservas;
 
-  List<Reserva> _reservasDemo() {
-    final service = DatosSimuladosService(
-      espacios: espaciosDemo,
-      reservas: reservasDemo,
-      usuarios: usuariosDemo,
-      comentarios: comentariosDemo,
-      disponibilidad: disponibilidadDemo,
-    );
-    final espacios = EspaciosRepository(service: service);
-    final usuarios = UsuariosRepository(service: service);
-    return ReservasRepository(
-      service: service,
-      espacios: espacios,
-      usuarios: usuarios,
-    ).obtenerPorUsuario('u1');
-  }
+  @override
+  State<MisReservasScreen> createState() => _MisReservasScreenState();
+}
+
+class _MisReservasScreenState extends State<MisReservasScreen> {
+  late final MisReservasViewModel _viewModel =
+      widget.viewModel ?? MisReservasViewModel();
 
   @override
   Widget build(BuildContext context) {
-    final reservasDisponibles = reservas ?? _reservasDemo();
+    final reservasDisponibles =
+        widget.reservas ?? _viewModel.obtenerPorUsuario('u1');
     return Scaffold(
       appBar: AppBar(
         title: const Texto(texto: 'Mis reservas', tipo: TipoTexto.subtitle),

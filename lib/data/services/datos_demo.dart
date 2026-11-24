@@ -7,6 +7,17 @@ import '../models/contacto_local_dto.dart';
 import '../models/espacio_dto.dart';
 import '../models/reserva_dto.dart';
 import '../models/usuario_dto.dart';
+import 'datos_simulados_service.dart';
+
+DatosSimuladosService crearServicioDemo() {
+  return DatosSimuladosService(
+    espacios: espaciosDemo,
+    reservas: reservasDemo,
+    usuarios: usuariosDemo,
+    comentarios: comentariosDemo,
+    disponibilidad: disponibilidadDemo,
+  );
+}
 
 const contactoCentro = ContactoLocalDto(
   id: 'c1',
@@ -119,16 +130,21 @@ const usuariosDemo = <UsuarioDto>[
   UsuarioDto(id: 'u3', nombre: 'Sam Roca', correo: 'sam@example.com'),
 ];
 
- var espaciosDemo = [
+var espaciosDemo = [
   EspacioDto(
     id: 'e1',
     nombre: 'Sala Ágora',
-    descripcion: 'Sala luminosa para reuniones de equipo y talleres de pequeño formato.',
+    descripcion:
+        'Sala luminosa para reuniones de equipo y talleres de pequeño formato.',
     ubicacion: 'Centro · Calle del Encuentro, 12',
     horario: '09:00–20:00',
     condicionesUso: 'No fumar. Recoger el material al finalizar.',
     imagenAsset: 'assets/images/sala_agora.png',
-    imagenesAssets: ['assets/images/sala_agora.png', 'assets/images/sala_agora_02.png', 'assets/images/sala_agora_03.png'],
+    imagenesAssets: [
+      'assets/images/sala_agora.png',
+      'assets/images/sala_agora_02.png',
+      'assets/images/sala_agora_03.png',
+    ],
     sitioWeb: 'https://example.com/espacios/e1',
     serviciosDisponibles: [e1_limpieza, e1_cafe],
     aforo: 20,
@@ -146,7 +162,11 @@ const usuariosDemo = <UsuarioDto>[
     horario: '10:00–22:00',
     condicionesUso: 'Respetar el horario y evitar musica amplificada.',
     imagenAsset: 'assets/images/patio_llum.png',
-    imagenesAssets: ['assets/images/patio_llum.png', 'assets/images/patio_llum_02.png', 'assets/images/patio_llum_03.png'],
+    imagenesAssets: [
+      'assets/images/patio_llum.png',
+      'assets/images/patio_llum_02.png',
+      'assets/images/patio_llum_03.png',
+    ],
     sitioWeb: 'https://example.com/espacios/e2',
     serviciosDisponibles: [e2_decoracion, e2_limpieza],
     aforo: 40,
@@ -164,7 +184,11 @@ const usuariosDemo = <UsuarioDto>[
     horario: '09:00–20:00',
     condicionesUso: 'Proteger las mesas y limpiar los utensilios utilizados.',
     imagenAsset: 'assets/images/aula_crea.png',
-    imagenesAssets: ['assets/images/aula_crea.png', 'assets/images/aula_crea_02.png', 'assets/images/aula_crea_03.png'],
+    imagenesAssets: [
+      'assets/images/aula_crea.png',
+      'assets/images/aula_crea_02.png',
+      'assets/images/aula_crea_03.png',
+    ],
     sitioWeb: null,
     serviciosDisponibles: [e3_materiales, e3_limpieza],
     aforo: 16,
@@ -177,12 +201,17 @@ const usuariosDemo = <UsuarioDto>[
   EspacioDto(
     id: 'e4',
     nombre: 'Sala Mirador',
-    descripcion: 'Espacio tranquilo con vistas para reuniones y presentaciones.',
+    descripcion:
+        'Espacio tranquilo con vistas para reuniones y presentaciones.',
     ubicacion: 'Barrio Alto · Paseo del Mirador, 8',
     horario: '08:00–19:00',
     condicionesUso: 'Mantener el volumen bajo y dejar las sillas ordenadas.',
     imagenAsset: 'assets/images/sala_mirador.png',
-    imagenesAssets: ['assets/images/sala_mirador.png', 'assets/images/sala_mirador_02.png', 'assets/images/sala_mirador_03.png'],
+    imagenesAssets: [
+      'assets/images/sala_mirador.png',
+      'assets/images/sala_mirador_02.png',
+      'assets/images/sala_mirador_03.png',
+    ],
     sitioWeb: 'https://example.com/espacios/e4',
     serviciosDisponibles: [e4_cafe, e4_grabacion],
     aforo: 12,
@@ -195,12 +224,18 @@ const usuariosDemo = <UsuarioDto>[
   EspacioDto(
     id: 'e5',
     nombre: 'Salon Nexo',
-    descripcion: 'Salon amplio para celebraciones, reuniones y talleres colectivos.',
+    descripcion:
+        'Salon amplio para celebraciones, reuniones y talleres colectivos.',
     ubicacion: 'Barrio Alto · Paseo del Mirador, 10',
     horario: '10:00–23:00',
-    condicionesUso: 'No utilizar confeti. Devolver el mobiliario a su posicion.',
+    condicionesUso:
+        'No utilizar confeti. Devolver el mobiliario a su posicion.',
     imagenAsset: 'assets/images/salon_nexo.png',
-    imagenesAssets: ['assets/images/salon_nexo.png', 'assets/images/salon_nexo_02.png', 'assets/images/salon_nexo_03.png'],
+    imagenesAssets: [
+      'assets/images/salon_nexo.png',
+      'assets/images/salon_nexo_02.png',
+      'assets/images/salon_nexo_03.png',
+    ],
     sitioWeb: 'https://example.com/espacios/e5',
     serviciosDisponibles: [e5_montaje, e5_limpieza],
     aforo: 60,
@@ -213,12 +248,17 @@ const usuariosDemo = <UsuarioDto>[
   EspacioDto(
     id: 'e6',
     nombre: 'Jardin Brisa',
-    descripcion: 'Jardin con sombra para talleres y celebraciones al aire libre.',
+    descripcion:
+        'Jardin con sombra para talleres y celebraciones al aire libre.',
     ubicacion: 'Barrio del Parque · Camino de la Brisa, 3',
     horario: '09:00–21:00',
     condicionesUso: 'Cuidar la vegetacion y retirar todos los residuos.',
     imagenAsset: 'assets/images/jardin_brisa.png',
-    imagenesAssets: ['assets/images/jardin_brisa.png', 'assets/images/jardin_brisa_02.png', 'assets/images/jardin_brisa_03.png'],
+    imagenesAssets: [
+      'assets/images/jardin_brisa.png',
+      'assets/images/jardin_brisa_02.png',
+      'assets/images/jardin_brisa_03.png',
+    ],
     sitioWeb: null,
     serviciosDisponibles: [e6_carpa, e6_limpieza],
     aforo: 30,
@@ -364,7 +404,11 @@ final disponibilidadDemo = crearDisponibilidadDemo(fechaReferenciaDemo);
 
 List<DisponibilidadDiaDto> crearDisponibilidadDemo(DateTime referencia) {
   final resultado = <DisponibilidadDiaDto>[];
-  for (var espacioIndex = 0; espacioIndex < espaciosDemo.length; espacioIndex++) {
+  for (
+    var espacioIndex = 0;
+    espacioIndex < espaciosDemo.length;
+    espacioIndex++
+  ) {
     for (var diaIndex = 0; diaIndex < 7; diaIndex++) {
       final dia = DateTime(
         referencia.year,
@@ -373,12 +417,26 @@ List<DisponibilidadDiaDto> crearDisponibilidadDemo(DateTime referencia) {
       );
       final franjas = <FranjaDisponibilidadDto>[];
       const horasInicio = [10, 13, 17];
-      for (var franjaIndex = 0; franjaIndex < horasInicio.length; franjaIndex++) {
+      for (
+        var franjaIndex = 0;
+        franjaIndex < horasInicio.length;
+        franjaIndex++
+      ) {
         final hora = horasInicio[franjaIndex];
         franjas.add(
           FranjaDisponibilidadDto(
-            inicioIso: DateTime(dia.year, dia.month, dia.day, hora).toIso8601String(),
-            finIso: DateTime(dia.year, dia.month, dia.day, hora + 2).toIso8601String(),
+            inicioIso: DateTime(
+              dia.year,
+              dia.month,
+              dia.day,
+              hora,
+            ).toIso8601String(),
+            finIso: DateTime(
+              dia.year,
+              dia.month,
+              dia.day,
+              hora + 2,
+            ).toIso8601String(),
             disponible: (espacioIndex + diaIndex + franjaIndex) % 4 != 0,
           ),
         );

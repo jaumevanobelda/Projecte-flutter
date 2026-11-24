@@ -46,7 +46,9 @@ lib/
 ├── ui/
 │   ├── acceso/ui/       # Login y registro
 │   ├── espacios/ui/     # Catálogo y detalle de espacios
+│   ├── espacios/viewmodels/ # Estado y datos de espacios para la UI
 │   ├── reservas/ui/     # Nueva reserva y mis reservas
+│   ├── reservas/viewmodels/ # Datos de reservas para la UI
 │   ├── perfil/ui/       # Perfil y ajustes
 │   └── core/ui/         # Widgets reutilizables
 ├── domain/models/       # Entidades de negocio
@@ -56,8 +58,9 @@ lib/
     └── services/        # Datos simulados
 ```
 
-- `ui` contiene las pantallas, la composición visual y el estado de
-  presentación.
+- `ui` contiene las pantallas, la composición visual y sus ViewModels. Las
+  pantallas reciben entidades de dominio; los ViewModels coordinan los
+  repositorios sin exponer DTOs a la interfaz.
 - `domain` contiene las entidades `Espacio`, `Reserva`, `Usuario`,
   `Comentario`, disponibilidad y servicios.
 - `data` contiene DTOs, repositorios y el servicio de datos demo. Los

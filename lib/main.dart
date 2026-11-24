@@ -1,10 +1,8 @@
-import 'package:entrega_1/data/repositories/espacios_repository.dart';
-import 'package:entrega_1/data/services/datos_demo.dart';
-import 'package:entrega_1/data/services/datos_simulados_service.dart';
 import 'package:entrega_1/domain/models/espacio.dart';
 import 'package:entrega_1/domain/models/usuario.dart';
 import 'package:entrega_1/ui/acceso/ui/registro_screen.dart';
 import 'package:entrega_1/ui/espacios/ui/espacios_screen.dart';
+import 'package:entrega_1/ui/espacios/viewmodels/espacios_view_model.dart';
 import 'package:entrega_1/ui/perfil/ui/perfil_screen.dart';
 import 'package:entrega_1/ui/reservas/ui/mis_reservas_screen.dart';
 import 'package:entrega_1/ui/reservas/ui/nueva_reserva_screen.dart';
@@ -98,30 +96,23 @@ class _PrincipalScreen extends StatefulWidget {
 
 class _PrincipalScreenState extends State<_PrincipalScreen> {
   var _indiceSeleccionado = 0;
+  late final EspaciosViewModel _espaciosViewModel;
   late final Espacio _espacioInicial;
 
   @override
   void initState() {
     super.initState();
-    final service = DatosSimuladosService(
-      espacios: espaciosDemo,
-      reservas: reservasDemo,
-      usuarios: usuariosDemo,
-      comentarios: comentariosDemo,
-      disponibilidad: disponibilidadDemo,
-    );
-    final espacio = EspaciosRepository(service: service)
-        .obtenerPorId(espaciosDemo.first.id);
-    if (espacio == null) {
+    _espaciosViewModel = EspaciosViewModel();
+    if (_espaciosViewModel.espacios.isEmpty) {
       throw StateError('No existe el espacio demo inicial');
     }
-    _espacioInicial = espacio;
+    _espacioInicial = _espaciosViewModel.espacios.first;
   }
 
   @override
   Widget build(BuildContext context) {
     final pantallas = [
-      const EspaciosScreen(),
+      EspaciosScreen(viewModel: _espaciosViewModel),
       NuevaReservaScreen(espacio: _espacioInicial),
       const MisReservasScreen(),
       PerfilScreen(

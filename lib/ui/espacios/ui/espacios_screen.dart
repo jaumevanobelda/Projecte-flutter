@@ -1,37 +1,38 @@
-import 'package:entrega_1/data/models/espacio_dto.dart';
-import 'package:entrega_1/data/repositories/comentarios_repository.dart';
-import 'package:entrega_1/data/repositories/disponibilidad_repository.dart';
-import 'package:entrega_1/data/repositories/espacios_repository.dart';
-import 'package:entrega_1/data/repositories/usuarios_repository.dart';
-import 'package:entrega_1/data/services/datos_demo.dart';
-import 'package:entrega_1/data/services/datos_simulados_service.dart';
+import 'package:entrega_1/domain/models/espacio.dart';
 import 'package:entrega_1/ui/espacios/ui/espacio_detalle_screen.dart';
+import 'package:entrega_1/ui/espacios/viewmodels/espacios_view_model.dart';
 import 'package:entrega_1/ui/core/ui/espacio_tarjeta.dart';
 import 'package:entrega_1/ui/core/ui/texto.dart';
 import 'package:entrega_1/ui/reservas/ui/nueva_reserva_screen.dart';
 import 'package:flutter/material.dart';
 
-class EspaciosScreen extends StatelessWidget {
-  const EspaciosScreen({super.key, this.espacios, this.onEspacioSeleccionado});
+class EspaciosScreen extends StatefulWidget {
+  const EspaciosScreen({
+    super.key,
+    this.viewModel,
+    this.espacios,
+    this.onEspacioSeleccionado,
+  });
 
-  final List<EspacioDto>? espacios;
-  final ValueChanged<EspacioDto>? onEspacioSeleccionado;
+  final EspaciosViewModel? viewModel;
+  final List<Espacio>? espacios;
+  final ValueChanged<Espacio>? onEspacioSeleccionado;
 
-  void _seleccionarEspacio(BuildContext context, EspacioDto espacio) {
-    if (onEspacioSeleccionado != null) {
-      onEspacioSeleccionado!(espacio);
+  @override
+  State<EspaciosScreen> createState() => _EspaciosScreenState();
+}
+
+class _EspaciosScreenState extends State<EspaciosScreen> {
+  late final EspaciosViewModel _viewModel =
+      widget.viewModel ?? EspaciosViewModel();
+
+  void _seleccionarEspacio(BuildContext context, Espacio espacio) {
+    if (widget.onEspacioSeleccionado != null) {
+      widget.onEspacioSeleccionado!(espacio);
       return;
     }
 
-    final service = DatosSimuladosService(
-      espacios: espaciosDemo,
-      reservas: reservasDemo,
-      usuarios: usuariosDemo,
-      comentarios: comentariosDemo,
-      disponibilidad: disponibilidadDemo,
-    );
-    final espaciosRepository = EspaciosRepository(service: service);
-    final espacioSeleccionado = espaciosRepository.obtenerPorId(espacio.id);
+    final espacioSeleccionado = _viewModel.obtenerPorId(espacio.id);
 
     if (espacioSeleccionado == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -40,26 +41,12 @@ class EspaciosScreen extends StatelessWidget {
       return;
     }
 
-    final usuariosRepository = UsuariosRepository(service: service);
-    final comentariosRepository = ComentariosRepository(
-      service: service,
-      usuarios: usuariosRepository,
-      espacios: espaciosRepository,
-    );
-    final disponibilidadRepository = DisponibilidadRepository(
-      service: service,
-      espacios: espaciosRepository,
-    );
-
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => EspacioDetalleScreen(
           espacio: espacioSeleccionado,
-          comentarios: comentariosRepository.obtenerPorEspacio(espacio.id),
-          disponibilidad: disponibilidadRepository.obtenerSieteDias(
-            espacio.id,
-            fechaReferenciaDemo,
-          ),
+          comentarios: _viewModel.obtenerComentarios(espacio.id),
+          disponibilidad: _viewModel.obtenerDisponibilidad(espacio.id),
           onReservar: () {
             Navigator.of(context).push(
               MaterialPageRoute(
@@ -85,7 +72,7 @@ class EspaciosScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final espaciosDisponibles = espacios ?? espaciosDemo;
+    final espaciosDisponibles = widget.espacios ?? _viewModel.espacios;
 
     return Scaffold(
       appBar: AppBar(
