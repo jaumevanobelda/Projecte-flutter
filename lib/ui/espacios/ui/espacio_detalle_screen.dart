@@ -1,41 +1,42 @@
 import 'package:entrega_1/domain/models/comentario.dart';
 import 'package:entrega_1/domain/models/disponibilidad_dia.dart';
 import 'package:entrega_1/domain/models/espacio.dart';
-import 'package:entrega_1/domain/models/franja_disponibilidad.dart';
 import 'package:entrega_1/domain/models/usuario.dart';
+import 'package:entrega_1/ui/espacios/viewmodels/espacios_view_model.dart';
 import 'package:entrega_1/ui/core/ui/boton.dart';
 import 'package:entrega_1/ui/core/ui/boton_volver.dart';
 import 'package:entrega_1/ui/core/ui/texto.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class EspacioDetalleScreen extends StatefulWidget {
-  const EspacioDetalleScreen({
-    super.key,
-    required this.espacio,
-    this.comentarios = const [],
-    this.disponibilidad,
-    this.onReservar,
-  });
+  const EspacioDetalleScreen({super.key, required this.espacioId});
 
-  final Espacio espacio;
-  final List<Comentario> comentarios;
-  final List<DisponibilidadDia>? disponibilidad;
-  final VoidCallback? onReservar;
+  final String espacioId;
 
   @override
   State<EspacioDetalleScreen> createState() => _EspacioDetalleScreenState();
 }
 
 class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
+  final _viewModel = EspaciosViewModel();
   late final PageController _galeriaController;
+  late final Espacio? _espacio;
   late final List<Comentario> _comentarios;
+  late final List<DisponibilidadDia> _disponibilidad;
   var _paginaGaleria = 0;
 
   @override
   void initState() {
     super.initState();
     _galeriaController = PageController();
-    _comentarios = List<Comentario>.from(widget.comentarios);
+    _espacio = _viewModel.obtenerPorId(widget.espacioId);
+    _comentarios = _espacio == null
+        ? []
+        : _viewModel.obtenerComentarios(widget.espacioId);
+    _disponibilidad = _espacio == null
+        ? []
+        : _viewModel.obtenerDisponibilidad(widget.espacioId);
   }
 
   @override
@@ -45,37 +46,11 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
   }
 
   List<String> get _imagenes {
-    if (widget.espacio.imagenesAssets.isNotEmpty) {
-      return widget.espacio.imagenesAssets;
+    final espacio = _espacio!;
+    if (espacio.imagenesAssets.isNotEmpty) {
+      return espacio.imagenesAssets;
     }
-    return [widget.espacio.imagenAsset];
-  }
-
-  List<DisponibilidadDia> get _disponibilidad {
-    if (widget.disponibilidad != null && widget.disponibilidad!.length >= 7) {
-      return widget.disponibilidad!.take(7).toList();
-    }
-
-    final hoy = DateTime.now();
-    return List<DisponibilidadDia>.generate(7, (indice) {
-      final fecha = DateTime(hoy.year, hoy.month, hoy.day + indice);
-      return DisponibilidadDia(
-        espacioId: widget.espacio.id,
-        fecha: fecha,
-        franjas: [
-          FranjaDisponibilidad(
-            inicio: DateTime(fecha.year, fecha.month, fecha.day, 9),
-            fin: DateTime(fecha.year, fecha.month, fecha.day, 13),
-            disponible: indice.isEven,
-          ),
-          FranjaDisponibilidad(
-            inicio: DateTime(fecha.year, fecha.month, fecha.day, 16),
-            fin: DateTime(fecha.year, fecha.month, fecha.day, 20),
-            disponible: indice % 3 != 0,
-          ),
-        ],
-      );
-    });
+    return [espacio.imagenAsset];
   }
 
   Future<void> _anadirOpinion() async {
@@ -121,12 +96,12 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
           ),
           actions: [
             Boton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => context.pop(),
               texto: 'Cancelar',
               tipo: TipoBoton.secundario,
             ),
             Boton(
-              onPressed: () => Navigator.pop(context, textoController.text),
+              onPressed: () => context.pop(textoController.text),
               texto: 'Añadir',
             ),
           ],
@@ -139,7 +114,7 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
       _comentarios.add(
         Comentario(
           id: 'demo-${DateTime.now().microsecondsSinceEpoch}',
-          espacioId: widget.espacio.id,
+          espacioId: _espacio!.id,
           autor: const Usuario(
             id: 'demo',
             nombre: 'Usuario demo',
@@ -155,7 +130,14 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final espacio = widget.espacio;
+    final espacio = _espacio;
+    if (espacio == null) {
+      return Scaffold(
+        appBar: AppBar(leading: const BotonVolver()),
+        body: const Center(child: Texto(texto: 'No se encontró el espacio.')),
+      );
+    }
+
     final media = espacio.mediaValoraciones(_comentarios);
     final precio = (espacio.precioHoraCentimos / 100).toStringAsFixed(2);
 
@@ -180,12 +162,7 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Texto(
-                  texto: espacio.nombre,
-                  tipo: TipoTexto.title,
-                  estilo: Theme.of(context).textTheme.headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
+                Texto(texto: espacio.nombre, tipo: TipoTexto.title),
                 const SizedBox(height: 12),
                 _IconoTexto(
                   icono: Icons.location_on_outlined,
@@ -238,9 +215,7 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
                     children: [
                       Texto(
                         texto: '$precio ${espacio.moneda} / hora',
-                        tipo: TipoTexto.subtitle,
-                        estilo: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.bold),
+                        tipo: TipoTexto.destacado,
                       ),
                       const SizedBox(height: 12),
                       _IconoTexto(
@@ -314,7 +289,10 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
                 const SizedBox(height: 8),
                 SizedBox(
                   width: double.infinity,
-                  child: Boton(onPressed: widget.onReservar, texto: 'Reservar'),
+                  child: Boton(
+                    onPressed: () => context.go('/reserva/${espacio.id}'),
+                    texto: 'Reservar',
+                  ),
                 ),
               ],
             ),
@@ -399,12 +377,7 @@ class _Seccion extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Texto(
-            texto: titulo,
-            tipo: TipoTexto.subtitle,
-            estilo: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.bold),
-          ),
+          Texto(texto: titulo, tipo: TipoTexto.subtitle),
           const SizedBox(height: 10),
           child,
         ],
@@ -524,10 +497,7 @@ class _Opinion extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Texto(
-              texto: comentario.autor.nombre,
-              estilo: const TextStyle(fontWeight: FontWeight.bold),
-            ),
+            Texto(texto: comentario.autor.nombre, tipo: TipoTexto.subtitle),
             const SizedBox(height: 4),
             Texto(
               texto:

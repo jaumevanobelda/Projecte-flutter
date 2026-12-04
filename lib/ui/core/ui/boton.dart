@@ -1,4 +1,3 @@
-import 'package:entrega_1/ui/core/ui/texto.dart';
 import 'package:flutter/material.dart';
 
 enum TipoBoton { principal, secundario }

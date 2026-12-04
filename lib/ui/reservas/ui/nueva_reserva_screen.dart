@@ -1,26 +1,25 @@
 import 'package:entrega_1/domain/models/espacio.dart';
 import 'package:entrega_1/domain/models/servicio_extra.dart';
+import 'package:entrega_1/ui/espacios/viewmodels/espacios_view_model.dart';
 import 'package:entrega_1/ui/core/ui/boton.dart';
 import 'package:entrega_1/ui/core/ui/boton_volver.dart';
 import 'package:entrega_1/ui/core/ui/texto.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class NuevaReservaScreen extends StatefulWidget {
-  const NuevaReservaScreen({
-    super.key,
-    required this.espacio,
-    this.onConfirmada,
-  });
+  const NuevaReservaScreen({super.key, required this.espacioId});
 
-  final Espacio espacio;
-  final VoidCallback? onConfirmada;
+  final String espacioId;
 
   @override
   State<NuevaReservaScreen> createState() => _NuevaReservaScreenState();
 }
 
 class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
-  late String _actividad;
+  final _viewModel = EspaciosViewModel();
+  late final Espacio? _espacio;
+  String? _actividad;
   late DateTime _fecha;
   late TimeOfDay _inicio;
   late TimeOfDay _fin;
@@ -30,7 +29,11 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
   @override
   void initState() {
     super.initState();
-    _actividad = widget.espacio.actividades.first;
+    final espacio = _viewModel.obtenerPorId(widget.espacioId);
+    _espacio = espacio;
+    if (espacio != null && espacio.actividades.isNotEmpty) {
+      _actividad = espacio.actividades.first;
+    }
     _fecha = DateTime.now();
     _inicio = const TimeOfDay(hour: 10, minute: 0);
     _fin = const TimeOfDay(hour: 12, minute: 0);
@@ -42,12 +45,12 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
     return ((fin - inicio) / 60).round().clamp(1, 24);
   }
 
-  int get _extrasCentimos => widget.espacio.serviciosDisponibles
+  int get _extrasCentimos => _espacio!.serviciosDisponibles
       .where((servicio) => _serviciosSeleccionados.contains(servicio.id))
       .fold(0, (total, servicio) => total + servicio.precioCentimos);
 
   int get _totalCentimos =>
-      widget.espacio.precioHoraCentimos * _duracionHoras + _extrasCentimos;
+      _espacio!.precioHoraCentimos * _duracionHoras + _extrasCentimos;
 
   Future<void> _seleccionarFecha() async {
     final fecha = await showDatePicker(
@@ -75,6 +78,9 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
   }
 
   void _confirmar() {
+    final espacio = _espacio;
+    if (espacio == null) return;
+
     if (_fin.hour * 60 + _fin.minute <= _inicio.hour * 60 + _inicio.minute) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -93,21 +99,28 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
         ),
         content: Texto(
           texto:
-              'Demo: ${widget.espacio.nombre} · ${_fechaTexto(_fecha)} · '
+              'Demo: ${espacio.nombre} · ${_fechaTexto(_fecha)} · '
               '$_duracionHoras horas · ${_precio(_totalCentimos)} '
-              '${widget.espacio.moneda}. No se ha guardado ninguna reserva.',
+              '${espacio.moneda}. No se ha guardado ninguna reserva.',
         ),
         actions: [
           Boton(
             texto: 'Cerrar',
             tipo: TipoBoton.secundario,
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => context.pop(),
           ),
           Boton(
             texto: 'Continuar',
             onPressed: () {
-              Navigator.pop(context);
-              widget.onConfirmada?.call();
+              context.pop();
+              ScaffoldMessenger.of(this.context).showSnackBar(
+                const SnackBar(
+                  content: Texto(
+                    texto: 'Solicitud demo preparada. No se ha guardado ninguna reserva.',
+                  ),
+                ),
+              );
+              this.context.go('/reservas');
             },
           ),
         ],
@@ -117,7 +130,14 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final espacio = widget.espacio;
+    final espacio = _espacio;
+    if (espacio == null) {
+      return Scaffold(
+        appBar: AppBar(leading: const BotonVolver()),
+        body: const Center(child: Texto(texto: 'No se encontró el espacio.')),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         leading: const BotonVolver(),

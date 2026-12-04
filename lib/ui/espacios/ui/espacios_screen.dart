@@ -1,10 +1,9 @@
 import 'package:entrega_1/domain/models/espacio.dart';
-import 'package:entrega_1/ui/espacios/ui/espacio_detalle_screen.dart';
 import 'package:entrega_1/ui/espacios/viewmodels/espacios_view_model.dart';
 import 'package:entrega_1/ui/core/ui/espacio_tarjeta.dart';
 import 'package:entrega_1/ui/core/ui/texto.dart';
-import 'package:entrega_1/ui/reservas/ui/nueva_reserva_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class EspaciosScreen extends StatefulWidget {
   const EspaciosScreen({
@@ -32,42 +31,7 @@ class _EspaciosScreenState extends State<EspaciosScreen> {
       return;
     }
 
-    final espacioSeleccionado = _viewModel.obtenerPorId(espacio.id);
-
-    if (espacioSeleccionado == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Texto(texto: 'No se pudo cargar el espacio.')),
-      );
-      return;
-    }
-
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => EspacioDetalleScreen(
-          espacio: espacioSeleccionado,
-          comentarios: _viewModel.obtenerComentarios(espacio.id),
-          disponibilidad: _viewModel.obtenerDisponibilidad(espacio.id),
-          onReservar: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => NuevaReservaScreen(
-                  espacio: espacioSeleccionado,
-                  onConfirmada: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Texto(
-                          texto: 'Solicitud demo preparada. No se ha guardado ninguna reserva.',
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
+    context.go('/espacios/${espacio.id}');
   }
 
   @override
@@ -90,8 +54,6 @@ class _EspaciosScreenState extends State<EspaciosScreen> {
                 Texto(
                   texto: 'Encuentra el espacio ideal',
                   tipo: TipoTexto.title,
-                  estilo: Theme.of(context).textTheme.headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 const Texto(

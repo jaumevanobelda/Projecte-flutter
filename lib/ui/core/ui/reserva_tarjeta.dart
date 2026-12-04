@@ -10,11 +10,12 @@ class ReservaTarjeta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final precio = (reserva.precioTotalCentimos / 100).toStringAsFixed(2);
     final servicios = reserva.serviciosContratados.isEmpty
         ? 'Sin extras'
-        : reserva.serviciosContratados.map((servicio) => servicio.nombre).join(' · ');
+        : reserva.serviciosContratados
+              .map((servicio) => servicio.nombre)
+              .join(' · ');
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
@@ -43,7 +44,8 @@ class ReservaTarjeta extends StatelessWidget {
               const SizedBox(height: 12),
               _DatoReserva(
                 icono: Icons.event_outlined,
-                texto: '${_fecha(reserva.inicio)} · ${_hora(reserva.inicio)}–${_hora(reserva.fin)}',
+                texto:
+                    '${_fecha(reserva.inicio)} · ${_hora(reserva.inicio)}–${_hora(reserva.fin)}',
               ),
               _DatoReserva(
                 icono: Icons.local_activity_outlined,
@@ -53,10 +55,7 @@ class ReservaTarjeta extends StatelessWidget {
                 icono: Icons.groups_outlined,
                 texto: '${reserva.asistentes} asistentes',
               ),
-              _DatoReserva(
-                icono: Icons.add_circle_outline,
-                texto: servicios,
-              ),
+              _DatoReserva(icono: Icons.add_circle_outline, texto: servicios),
               const Divider(height: 24),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -67,8 +66,7 @@ class ReservaTarjeta extends StatelessWidget {
                   ),
                   Texto(
                     texto: '$precio ${reserva.moneda}',
-                    tipo: TipoTexto.subtitle,
-                    estilo: TextStyle(color: theme.colorScheme.primary),
+                    tipo: TipoTexto.destacado,
                   ),
                 ],
               ),
@@ -104,7 +102,9 @@ class _DatoReserva extends StatelessWidget {
         children: [
           Icon(icono, size: 18, color: Theme.of(context).colorScheme.secondary),
           const SizedBox(width: 8),
-          Expanded(child: Texto(texto: texto, tipo: TipoTexto.secondary)),
+          Expanded(
+            child: Texto(texto: texto, tipo: TipoTexto.secondary),
+          ),
         ],
       ),
     );
@@ -118,23 +118,20 @@ class _EstadoReserva extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (texto, color) = switch (estado) {
-      EstadoReserva.confirmada => ('Confirmada', Colors.green),
-      EstadoReserva.pendiente => ('Pendiente', Colors.orange.shade800),
-      EstadoReserva.cancelada => ('Cancelada', Colors.red),
+    final colorScheme = Theme.of(context).colorScheme;
+    final (texto, fondo) = switch (estado) {
+      EstadoReserva.confirmada => ('Confirmada', colorScheme.primaryContainer),
+      EstadoReserva.pendiente => ('Pendiente', colorScheme.tertiaryContainer),
+      EstadoReserva.cancelada => ('Cancelada', colorScheme.errorContainer),
     };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withAlpha(30),
+        color: fondo,
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Texto(
-        texto: texto,
-        tipo: TipoTexto.secondary,
-        estilo: TextStyle(color: color, fontWeight: FontWeight.bold),
-      ),
+      child: Texto(texto: texto, tipo: TipoTexto.secondary),
     );
   }
 }

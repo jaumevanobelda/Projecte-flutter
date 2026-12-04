@@ -1,11 +1,9 @@
 import 'package:entrega_1/domain/models/usuario.dart';
-import 'package:entrega_1/ui/acceso/ui/login_screen.dart';
 import 'package:entrega_1/ui/core/ui/boton.dart';
 import 'package:entrega_1/ui/core/ui/opcion_ajustes.dart';
 import 'package:entrega_1/ui/core/ui/texto.dart';
-import 'package:entrega_1/ui/espacios/ui/espacios_screen.dart';
-import 'package:entrega_1/ui/reservas/ui/mis_reservas_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class PerfilScreen extends StatefulWidget {
   const PerfilScreen({
@@ -33,23 +31,14 @@ class _PerfilScreenState extends State<PerfilScreen> {
       widget.onCerrarSesion!();
       return;
     }
-
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (context) => const LoginScreen()),
-      (route) => false,
-    );
   }
 
   void _abrirEspacios() {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (context) => const EspaciosScreen()));
+    context.go('/espacios');
   }
 
   void _abrirReservas() {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (context) => const MisReservasScreen()));
+    context.go('/reservas');
   }
 
   @override
@@ -70,15 +59,10 @@ class _PerfilScreenState extends State<PerfilScreen> {
         children: [
           CircleAvatar(
             radius: 42,
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            child: Texto(
-              texto: iniciales,
-              estilo: TextStyle(
-                color: Theme.of(context).colorScheme.onPrimary,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            backgroundColor: Theme.of(context)
+                .colorScheme
+                .surfaceContainerHighest,
+            child: Texto(texto: iniciales, tipo: TipoTexto.subtitle),
           ),
           const SizedBox(height: 14),
           Center(

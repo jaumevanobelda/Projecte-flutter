@@ -54,9 +54,6 @@ class EspacioTarjeta extends StatelessWidget {
                     tipo: TipoTexto.subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    estilo: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
                   ),
                   const SizedBox(height: 8),
                   _DatoEspacio(
@@ -82,10 +79,7 @@ class EspacioTarjeta extends StatelessWidget {
                     children: [
                       Texto(
                         texto: '$precio ${espacio.moneda} / hora',
-                        estilo: theme.textTheme.titleMedium?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        tipo: TipoTexto.destacado,
                       ),
                       if (onTap != null)
                         Icon(
