@@ -16,7 +16,7 @@ class PerfilScreen extends StatefulWidget {
     this.onCerrarSesion,
   });
 
-  final Usuario usuario;
+  final Usuario? usuario;
   final VoidCallback? onCerrarSesion;
 
   @override
@@ -43,7 +43,14 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final iniciales = widget.usuario.nombre
+    final usuario = widget.usuario;
+    if (usuario == null) {
+      return const Scaffold(
+        body: Center(child: Texto(texto: 'No hay una sesión iniciada.')),
+      );
+    }
+
+    final iniciales = usuario.nombre
         .split(' ')
         .where((parte) => parte.isNotEmpty)
         .take(2)
@@ -66,17 +73,11 @@ class _PerfilScreenState extends State<PerfilScreen> {
           ),
           const SizedBox(height: 14),
           Center(
-            child: Texto(
-              texto: widget.usuario.nombre,
-              tipo: TipoTexto.subtitle,
-            ),
+            child: Texto(texto: usuario.nombre, tipo: TipoTexto.subtitle),
           ),
           const SizedBox(height: 4),
           Center(
-            child: Texto(
-              texto: widget.usuario.correo,
-              tipo: TipoTexto.secondary,
-            ),
+            child: Texto(texto: usuario.correo, tipo: TipoTexto.secondary),
           ),
           const SizedBox(height: 28),
           const _TituloSeccion(texto: 'Navegación'),

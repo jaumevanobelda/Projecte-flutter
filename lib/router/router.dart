@@ -1,5 +1,6 @@
 import 'package:entrega_1/ui/acceso/ui/login_screen.dart';
 import 'package:entrega_1/ui/acceso/ui/register_screen.dart';
+import 'package:entrega_1/data/repositories/aplicacion_repository.dart';
 import 'package:entrega_1/ui/core/redirect.dart';
 import 'package:entrega_1/ui/core/ui/view_models/sesion_view_model.dart';
 import 'package:entrega_1/ui/espacios/ui/espacio_detalle_screen.dart';
@@ -9,10 +10,20 @@ import 'package:entrega_1/ui/navigation/secciones_screen.dart';
 import 'package:entrega_1/ui/perfil/ui/perfil_screen.dart';
 import 'package:entrega_1/ui/reservas/ui/mis_reservas_screen.dart';
 import 'package:entrega_1/ui/reservas/ui/nueva_reserva_screen.dart';
+import 'package:entrega_1/ui/reservas/ui/reserva_confirmada_screen.dart';
+import 'package:entrega_1/ui/reservas/ui/revision_reserva_screen.dart';
+import 'package:entrega_1/ui/reservas/models/reserva_borrador.dart';
 import 'package:entrega_1/ui/reservas/ui/seleccionar_reserva_screen.dart';
+import 'package:entrega_1/ui/reservas/viewmodels/mis_reservas_view_model.dart';
 import 'package:go_router/go_router.dart';
 
-final EspaciosViewModel espaciosViewModel = EspaciosViewModel();
+final AplicacionRepository aplicacionRepository = AplicacionRepository();
+final EspaciosViewModel espaciosViewModel = EspaciosViewModel(
+  service: aplicacionRepository.service,
+);
+final MisReservasViewModel misReservasViewModel = MisReservasViewModel(
+  repository: aplicacionRepository.reservas,
+);
 GoRouter crearRouter(SesionViewModel sesion) => GoRouter(
   initialLocation: '/',
   debugLogDiagnostics: true,
@@ -25,13 +36,17 @@ GoRouter crearRouter(SesionViewModel sesion) => GoRouter(
       path: '/login',
       builder: (context, state) => LoginScreen(
         onLogin: sesion.iniciarSesion,
+        usuarios: aplicacionRepository.usuarios,
         destino: state.uri.queryParameters['destino'] ?? "/espacios",
+        nombreInicial: state.uri.queryParameters['nombre'] ?? '',
+        correoInicial: state.uri.queryParameters['correo'] ?? '',
+        cuentaCreada: state.uri.queryParameters['cuentaCreada'] == 'true',
       ),
     ),
     GoRoute(
       path: '/register',
       builder: (context, state) => RegisterScreen(
-        onRegistrado: sesion.iniciarSesion,
+        usuarios: aplicacionRepository.usuarios,
         destino: state.uri.queryParameters['destino'] ?? "/espacios",
       ),
     ),
@@ -58,12 +73,30 @@ GoRouter crearRouter(SesionViewModel sesion) => GoRouter(
           routes: [
             GoRoute(
               path: '/reserva',
-              builder: (context, state) => SeleccionarReservaScreen(viewModel: espaciosViewModel),
+              builder: (context, state) =>
+                  SeleccionarReservaScreen(viewModel: espaciosViewModel),
             ),
             GoRoute(
               path: '/reserva/:id',
-              builder: (context, state) =>
-                  NuevaReservaScreen(espacioId: state.pathParameters['id']!),
+              builder: (context, state) => NuevaReservaScreen(
+                espacioId: state.pathParameters['id']!,
+                borrador: state.extra is ReservaBorrador
+                    ? state.extra! as ReservaBorrador
+                    : null,
+              ),
+              routes: [
+                GoRoute(
+                  path: 'revision',
+                  builder: (context, state) => RevisionReservaScreen(
+                    espacioId: state.pathParameters['id']!,
+                    usuarioId: sesion.usuario!.id,
+                    aplicacion: aplicacionRepository,
+                    borrador: state.extra is ReservaBorrador
+                        ? state.extra! as ReservaBorrador
+                        : null,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -71,7 +104,20 @@ GoRouter crearRouter(SesionViewModel sesion) => GoRouter(
           routes: [
             GoRoute(
               path: '/reservas',
-              builder: (context, state) => MisReservasScreen(),
+              builder: (context, state) => MisReservasScreen(
+                viewModel: misReservasViewModel,
+                usuarioId: sesion.usuario!.id,
+              ),
+              routes: [
+                GoRoute(
+                  path: ':id',
+                  builder: (context, state) => ReservaConfirmadaScreen(
+                    reservaId: state.pathParameters['id']!,
+                    usuarioId: sesion.usuario!.id,
+                    aplicacion: aplicacionRepository,
+                  ),
+                ),
+              ],
             ),
           ],
         ),

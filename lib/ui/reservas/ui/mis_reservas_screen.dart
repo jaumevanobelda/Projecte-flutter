@@ -5,10 +5,16 @@ import 'package:entrega_1/ui/reservas/viewmodels/mis_reservas_view_model.dart';
 import 'package:flutter/material.dart';
 
 class MisReservasScreen extends StatefulWidget {
-  const MisReservasScreen({super.key, this.viewModel, this.reservas});
+  const MisReservasScreen({
+    super.key,
+    this.viewModel,
+    this.reservas,
+    this.usuarioId = 'u1',
+  });
 
   final MisReservasViewModel? viewModel;
   final List<Reserva>? reservas;
+  final String usuarioId;
 
   @override
   State<MisReservasScreen> createState() => _MisReservasScreenState();
@@ -20,29 +26,36 @@ class _MisReservasScreenState extends State<MisReservasScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final reservasDisponibles =
-        widget.reservas ?? _viewModel.obtenerPorUsuario('u1');
-    return Scaffold(
-      appBar: AppBar(
-        title: const Texto(texto: 'Mis reservas', tipo: TipoTexto.subtitle),
-      ),
-      body: reservasDisponibles.isEmpty
-          ? const _SinReservas()
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-              children: [
-                const Texto(texto: 'Tus solicitudes', tipo: TipoTexto.title),
-                const SizedBox(height: 8),
-                const Texto(
-                  texto:
-                      'Consulta horarios, estados, extras y datos de contacto.',
+    return AnimatedBuilder(
+      animation: _viewModel,
+      builder: (context, _) {
+        final reservasDisponibles =
+            widget.reservas ?? _viewModel.obtenerPorUsuario(widget.usuarioId);
+        return Scaffold(
+          appBar: AppBar(
+            title: const Texto(texto: 'Mis reservas', tipo: TipoTexto.subtitle),
+          ),
+          body: reservasDisponibles.isEmpty
+              ? const _SinReservas()
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+                  children: [
+                    const Texto(
+                      texto: 'Tus solicitudes',
+                      tipo: TipoTexto.title,
+                    ),
+                    const SizedBox(height: 8),
+                    const Texto(
+                      texto: 'Consulta horarios, estados, extras y datos de contacto.',
+                    ),
+                    const SizedBox(height: 20),
+                    ...reservasDisponibles.map(
+                      (reserva) => ReservaTarjeta(reserva: reserva),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 20),
-                ...reservasDisponibles.map(
-                  (reserva) => ReservaTarjeta(reserva: reserva),
-                ),
-              ],
-            ),
+        );
+      },
     );
   }
 }
