@@ -111,52 +111,65 @@ class _RevisionReservaScreenState extends State<RevisionReservaScreen> {
               ),
             ),
           const SizedBox(height: 20),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Texto(
-                    texto: 'Desglose del precio',
-                    tipo: TipoTexto.subtitle,
-                  ),
-                  const SizedBox(height: 10),
-                  _DatoRevision(
-                    etiqueta: 'Duración',
-                    valor: '${borrador.duracionHoras} horas',
-                  ),
-                  _DatoRevision(
-                    etiqueta: 'Tarifa por hora',
-                    valor: _precio(espacio.precioHoraCentimos, espacio.moneda),
-                  ),
-                  _DatoRevision(
-                    etiqueta: 'Alquiler',
-                    valor: _precio(
-                      borrador.alquilerCentimos(espacio),
-                      espacio.moneda,
+          if (_viewModel.desgloseDisponible)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Texto(
+                      texto: 'Desglose del precio',
+                      tipo: TipoTexto.subtitle,
                     ),
-                  ),
-                  _DatoRevision(
-                    etiqueta: 'Extras',
-                    valor: _precio(
-                      borrador.extrasCentimos(espacio),
-                      espacio.moneda,
+                    const SizedBox(height: 10),
+                    _DatoRevision(
+                      etiqueta: 'Duración',
+                      valor: '${borrador.duracionHoras} horas',
                     ),
-                  ),
-                  const Divider(height: 24),
-                  _DatoRevision(
-                    etiqueta: 'Total',
-                    valor: _precio(
-                      borrador.totalCentimos(espacio),
-                      espacio.moneda,
+                    _DatoRevision(
+                      etiqueta: 'Tarifa por hora',
+                      valor: _precio(
+                        espacio.precioHoraCentimos,
+                        espacio.moneda,
+                      ),
                     ),
-                    destacado: true,
-                  ),
-                ],
+                    _DatoRevision(
+                      etiqueta: 'Alquiler',
+                      valor: _precio(
+                        borrador.alquilerCentimos(espacio),
+                        espacio.moneda,
+                      ),
+                    ),
+                    _DatoRevision(
+                      etiqueta: 'Extras',
+                      valor: _precio(
+                        borrador.extrasCentimos(espacio),
+                        espacio.moneda,
+                      ),
+                    ),
+                    const Divider(height: 24),
+                    _DatoRevision(
+                      etiqueta: 'Total',
+                      valor: _precio(
+                        borrador.totalCentimos(espacio),
+                        espacio.moneda,
+                      ),
+                      destacado: true,
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Texto(
+                  texto: 'El horario no es válido. Vuelve a editar la reserva para consultar el precio.',
+                ),
               ),
             ),
-          ),
           if (_viewModel.error != null) ...[
             const SizedBox(height: 12),
             Text(
@@ -180,7 +193,9 @@ class _RevisionReservaScreenState extends State<RevisionReservaScreen> {
             texto: _viewModel.confirmando
                 ? 'Confirmando…'
                 : 'Confirmar reserva',
-            onPressed: _viewModel.confirmando ? null : _confirmar,
+            onPressed: _viewModel.confirmando || !_viewModel.desgloseDisponible
+                ? null
+                : _confirmar,
           ),
           const SizedBox(height: 8),
           const Texto(

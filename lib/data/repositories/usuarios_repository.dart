@@ -4,9 +4,13 @@ import '../services/datos_simulados_service.dart';
 
 class UsuariosRepository {
   UsuariosRepository({required DatosSimuladosService service})
-    : _usuarios = _convertirTodos(service.leerUsuarios());
+    : _usuarios = _convertirTodos(service.leerUsuarios()),
+      _contrasenas = {
+        for (final dto in service.leerUsuarios()) dto.id: dto.contrasena,
+      };
 
   final List<Usuario> _usuarios;
+  final Map<String, String> _contrasenas;
 
   List<Usuario> obtenerTodos() => List.unmodifiable(_usuarios);
 
@@ -25,12 +29,17 @@ class UsuariosRepository {
     return usuario;
   }
 
-  Usuario? autenticar({required String nombre, required String correo}) {
+  Usuario? autenticar({
+    required String nombre,
+    required String correo,
+    required String contrasena,
+  }) {
     final nombreNormalizado = nombre.trim();
     final correoNormalizado = _normalizarCorreo(correo);
     for (final usuario in _usuarios) {
       if (usuario.nombre.trim() == nombreNormalizado &&
-          _normalizarCorreo(usuario.correo) == correoNormalizado) {
+          _normalizarCorreo(usuario.correo) == correoNormalizado &&
+          _contrasenas[usuario.id] == contrasena) {
         return usuario;
       }
     }
@@ -44,11 +53,17 @@ class UsuariosRepository {
     );
   }
 
-  Usuario registrar({required String nombre, required String correo}) {
+  Usuario registrar({
+    required String nombre,
+    required String correo,
+    required String contrasena,
+  }) {
     final nombreNormalizado = nombre.trim();
     final correoNormalizado = _normalizarCorreo(correo);
-    if (nombreNormalizado.isEmpty || correoNormalizado.isEmpty) {
-      throw ArgumentError('El nombre y el correo son obligatorios.');
+    if (nombreNormalizado.isEmpty ||
+        correoNormalizado.isEmpty ||
+        contrasena.isEmpty) {
+      throw ArgumentError('El nombre, el correo y la contraseña son obligatorios.');
     }
     if (correoRegistrado(correoNormalizado)) {
       throw StateError('Este correo ya está registrado');
@@ -66,6 +81,7 @@ class UsuariosRepository {
       correo: correoNormalizado,
     );
     _usuarios.add(usuario);
+    _contrasenas[usuario.id] = contrasena;
     return usuario;
   }
 

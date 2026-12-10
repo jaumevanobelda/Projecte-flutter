@@ -25,14 +25,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
   late final RegistroViewModel _viewModel;
   final _nombreController = TextEditingController();
   final _correoController = TextEditingController();
-  final _confirmarCorreoController = TextEditingController();
+  final _contrasenaController = TextEditingController();
+  final _confirmarContrasenaController = TextEditingController();
+  var _mostrarContrasena = false;
   var _condicionesAceptadas = false;
 
   @override
   void initState() {
     super.initState();
-    _viewModel = RegistroViewModel(widget.usuarios)
-      ..addListener(_actualizar);
+    _viewModel = RegistroViewModel(widget.usuarios)..addListener(_actualizar);
   }
 
   @override
@@ -42,7 +43,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ..dispose();
     _nombreController.dispose();
     _correoController.dispose();
-    _confirmarCorreoController.dispose();
+    _contrasenaController.dispose();
+    _confirmarContrasenaController.dispose();
     super.dispose();
   }
 
@@ -53,7 +55,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool get _hayCambios =>
       _nombreController.text.isNotEmpty ||
       _correoController.text.isNotEmpty ||
-      _confirmarCorreoController.text.isNotEmpty ||
+      _contrasenaController.text.isNotEmpty ||
+      _confirmarContrasenaController.text.isNotEmpty ||
       _condicionesAceptadas;
 
   String get _rutaLogin => Uri(
@@ -88,6 +91,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final usuario = _viewModel.registrar(
       nombre: _nombreController.text.trim(),
       correo: correo,
+      contrasena: _contrasenaController.text,
     );
     if (usuario == null) return;
     final destino = Uri(
@@ -113,7 +117,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _formKey.currentState?.reset();
     _nombreController.clear();
     _correoController.clear();
-    _confirmarCorreoController.clear();
+    _contrasenaController.clear();
+    _confirmarContrasenaController.clear();
     _viewModel.limpiarError();
     setState(() => _condicionesAceptadas = false);
   }
@@ -127,119 +132,150 @@ class _RegisterScreenState extends State<RegisterScreen> {
       },
       child: SafeArea(
         child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(32),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Texto(texto: 'Crear cuenta', tipo: TipoTexto.title),
-                const SizedBox(height: 8),
-                const Texto(
-                  texto: 'Regístrate con tu nombre y correo electrónico.',
-                ),
-                const SizedBox(height: 20),
-                TextFormField(
-                  controller: _nombreController,
-                  onChanged: (_) => _actualizar(),
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre y apellidos',
-                    border: OutlineInputBorder(),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(32),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Texto(texto: 'Crear cuenta', tipo: TipoTexto.title),
+                  const SizedBox(height: 8),
+                  const Texto(
+                    texto: 'Regístrate con tu nombre, correo electrónico y contraseña.',
                   ),
-                  validator: (valor) => valor == null || valor.trim().isEmpty
-                      ? 'Introduce tu nombre y apellidos.'
-                      : null,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _correoController,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: 'Correo electrónico',
-                    border: const OutlineInputBorder(),
-                    errorText: _viewModel.error,
+                  const SizedBox(height: 20),
+                  TextFormField(
+                    controller: _nombreController,
+                    onChanged: (_) => _actualizar(),
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'Nombre y apellidos',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (valor) => valor == null || valor.trim().isEmpty
+                        ? 'Introduce tu nombre y apellidos.'
+                        : null,
                   ),
-                  validator: _validarCorreo,
-                  onChanged: (_) {
-                    _viewModel.limpiarError();
-                    _actualizar();
-                  },
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _confirmarCorreoController,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(
-                    labelText: 'Confirmar correo electrónico',
-                    border: OutlineInputBorder(),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _correoController,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: 'Correo electrónico',
+                      border: const OutlineInputBorder(),
+                      errorText: _viewModel.error,
+                    ),
+                    validator: _validarCorreo,
+                    onChanged: (_) {
+                      _viewModel.limpiarError();
+                      _actualizar();
+                    },
                   ),
-                  onChanged: (_) => _actualizar(),
-                  validator: (valor) {
-                    final resultado = _validarCorreo(valor);
-                    if (resultado != null) return resultado;
-                    if (valor!.trim().toLowerCase() !=
-                        _correoController.text.trim().toLowerCase()) {
-                      return 'Los correos electrónicos no coinciden.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 8),
-                FormField<bool>(
-                  initialValue: false,
-                  validator: (valor) => valor == true
-                      ? null
-                      : 'Debes aceptar las condiciones para continuar.',
-                  builder: (campo) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      CheckboxListTile(
-                        contentPadding: EdgeInsets.zero,
-                        value: campo.value ?? false,
-                        title: const Text('Acepto las condiciones de uso'),
-                        controlAffinity: ListTileControlAffinity.leading,
-                        onChanged: (valor) {
-                          final aceptadas = valor ?? false;
-                          campo.didChange(aceptadas);
-                          setState(() => _condicionesAceptadas = aceptadas);
-                        },
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _contrasenaController,
+                    obscureText: !_mostrarContrasena,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.newPassword],
+                    decoration: InputDecoration(
+                      labelText: 'Contraseña',
+                      border: const OutlineInputBorder(),
+                      suffixIcon: IconButton(
+                        tooltip: _mostrarContrasena
+                            ? 'Ocultar contraseña'
+                            : 'Mostrar contraseña',
+                        onPressed: () => setState(
+                          () => _mostrarContrasena = !_mostrarContrasena,
+                        ),
+                        icon: Icon(
+                          _mostrarContrasena
+                              ? Icons.visibility_off
+                              : Icons.visibility,
+                        ),
                       ),
-                      if (campo.errorText != null)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 12),
-                          child: Text(
-                            campo.errorText!,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
+                    ),
+                    validator: (valor) => valor == null || valor.isEmpty
+                        ? 'Introduce una contraseña.'
+                        : null,
+                    onChanged: (_) => _actualizar(),
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _confirmarContrasenaController,
+                    obscureText: !_mostrarContrasena,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.newPassword],
+                    decoration: const InputDecoration(
+                      labelText: 'Confirmar contraseña',
+                      border: OutlineInputBorder(),
+                    ),
+                    onChanged: (_) => _actualizar(),
+                    validator: (valor) {
+                      if (valor == null || valor.isEmpty) {
+                        return 'Confirma tu contraseña.';
+                      }
+                      if (valor != _contrasenaController.text) {
+                        return 'Las contraseñas no coinciden.';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  FormField<bool>(
+                    initialValue: false,
+                    validator: (valor) => valor == true
+                        ? null
+                        : 'Debes aceptar las condiciones para continuar.',
+                    builder: (campo) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: campo.value ?? false,
+                          title: const Text('Acepto las condiciones de uso'),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          onChanged: (valor) {
+                            final aceptadas = valor ?? false;
+                            campo.didChange(aceptadas);
+                            setState(() => _condicionesAceptadas = aceptadas);
+                          },
+                        ),
+                        if (campo.errorText != null)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 12),
+                            child: Text(
+                              campo.errorText!,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                Boton(
-                  texto: _viewModel.enviando ? 'Creando cuenta…' : 'Crear cuenta',
-                  tipo: TipoBoton.principal,
-                  onPressed: _viewModel.enviando ? null : _registrar,
-                ),
-                TextButton(onPressed: _limpiar, child: const Text('Limpiar')),
-                const SizedBox(height: 8),
-                Boton(
-                  texto: 'Volver al acceso',
-                  tipo: TipoBoton.secundario,
-                  onPressed: () => _abandonarA(_rutaLogin),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  Boton(
+                    texto: _viewModel.enviando
+                        ? 'Creando cuenta…'
+                        : 'Crear cuenta',
+                    tipo: TipoBoton.principal,
+                    onPressed: _viewModel.enviando ? null : _registrar,
+                  ),
+                  TextButton(onPressed: _limpiar, child: const Text('Limpiar')),
+                  const SizedBox(height: 8),
+                  Boton(
+                    texto: 'Volver al acceso',
+                    tipo: TipoBoton.secundario,
+                    onPressed: () => _abandonarA(_rutaLogin),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }

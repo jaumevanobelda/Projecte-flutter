@@ -6,6 +6,7 @@ import 'package:entrega_1/domain/models/reserva.dart';
 import 'package:entrega_1/ui/acceso/viewmodels/acceso_view_model.dart';
 import 'package:entrega_1/ui/acceso/viewmodels/registro_view_model.dart';
 import 'package:entrega_1/ui/espacios/viewmodels/espacios_view_model.dart';
+import 'package:entrega_1/ui/reservas/models/reserva_borrador.dart';
 import 'package:entrega_1/ui/reservas/viewmodels/nueva_reserva_view_model.dart';
 import 'package:entrega_1/ui/reservas/viewmodels/mis_reservas_view_model.dart';
 import 'package:entrega_1/ui/reservas/viewmodels/reserva_confirmada_view_model.dart';
@@ -19,12 +20,17 @@ void main() {
     final usuario = acceso.iniciarSesion(
       nombre: 'Alex Lopez',
       correo: 'alex@example.com',
+      contrasena: 'demo1234',
     );
 
     expect(usuario, isNotNull);
     expect(acceso.error, isNull);
     expect(
-      acceso.iniciarSesion(nombre: 'No existe', correo: 'no@example.com'),
+      acceso.iniciarSesion(
+        nombre: 'No existe',
+        correo: 'no@example.com',
+        contrasena: 'demo1234',
+      ),
       isNull,
     );
     expect(acceso.error, 'Los datos de acceso no son correctos');
@@ -36,6 +42,7 @@ void main() {
     final nuevo = registro.registrar(
       nombre: 'Persona de prueba',
       correo: 'nueva@example.com',
+      contrasena: 'clave-prueba',
     );
     expect(nuevo?.correo, 'nueva@example.com');
     expect(registro.error, isNull);
@@ -106,5 +113,32 @@ void main() {
 
     seleccion.dispose();
     revision.dispose();
+  });
+
+  test('el desglose solo está disponible para horarios válidos', () {
+    final futura = DateTime.now().add(const Duration(days: 2));
+    final fecha = DateTime(futura.year, futura.month, futura.day);
+    final inicio = DateTime(fecha.year, fecha.month, fecha.day, 10);
+    expect(
+      ReservaBorrador.esHorarioValido(
+        inicio,
+        DateTime(fecha.year, fecha.month, fecha.day, 12),
+      ),
+      isTrue,
+    );
+    expect(
+      ReservaBorrador.esHorarioValido(
+        DateTime(fecha.year, fecha.month, fecha.day, 12),
+        inicio,
+      ),
+      isFalse,
+    );
+    expect(
+      ReservaBorrador.esHorarioValido(
+        DateTime(2000, fecha.month, fecha.day, 10),
+        DateTime(2000, fecha.month, fecha.day, 12),
+      ),
+      isFalse,
+    );
   });
 }

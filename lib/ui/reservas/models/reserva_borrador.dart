@@ -39,6 +39,27 @@ class ReservaBorrador {
   final int asistentes;
   final List<String> servicioIds;
 
+  bool get horarioValido => esHorarioValido(inicio, fin);
+
+  static bool esHorarioValido(DateTime inicio, DateTime fin) {
+    final duracion = fin.difference(inicio);
+    return inicio.isAfter(DateTime.now()) &&
+        fin.isAfter(inicio) &&
+        inicio.minute == 0 &&
+        fin.minute == 0 &&
+        inicio.second == 0 &&
+        fin.second == 0 &&
+        inicio.millisecond == 0 &&
+        fin.millisecond == 0 &&
+        inicio.microsecond == 0 &&
+        fin.microsecond == 0 &&
+        inicio.year == fin.year &&
+        inicio.month == fin.month &&
+        inicio.day == fin.day &&
+        duracion.inHours >= 1 &&
+        duracion.inMinutes == duracion.inHours * 60;
+  }
+
   int get duracionHoras => fin.difference(inicio).inHours;
 
   int extrasCentimos(Espacio espacio) =>

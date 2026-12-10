@@ -12,13 +12,21 @@ class AccesoViewModel extends ChangeNotifier {
   bool get enviando => _enviando;
   String? get error => _error;
 
-  Usuario? iniciarSesion({required String nombre, required String correo}) {
+  Usuario? iniciarSesion({
+    required String nombre,
+    required String correo,
+    required String contrasena,
+  }) {
     if (_enviando) return null;
     _enviando = true;
     _error = null;
     notifyListeners();
 
-    final usuario = _usuarios.autenticar(nombre: nombre, correo: correo);
+    final usuario = _usuarios.autenticar(
+      nombre: nombre,
+      correo: correo,
+      contrasena: contrasena,
+    );
     _enviando = false;
     if (usuario == null) {
       _error = 'Los datos de acceso no son correctos';

@@ -21,7 +21,11 @@ class RegistroViewModel extends ChangeNotifier {
     return true;
   }
 
-  Usuario? registrar({required String nombre, required String correo}) {
+  Usuario? registrar({
+    required String nombre,
+    required String correo,
+    required String contrasena,
+  }) {
     if (_enviando) return null;
     _enviando = true;
     _error = null;
@@ -29,7 +33,11 @@ class RegistroViewModel extends ChangeNotifier {
 
     try {
       if (!validarCorreoDisponible(correo)) return null;
-      return _usuarios.registrar(nombre: nombre, correo: correo);
+      return _usuarios.registrar(
+        nombre: nombre,
+        correo: correo,
+        contrasena: contrasena,
+      );
     } on StateError catch (error) {
       _error = error.message;
       return null;

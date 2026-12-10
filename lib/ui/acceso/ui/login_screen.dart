@@ -39,6 +39,8 @@ class _LoginScreenState extends State<LoginScreen> {
   late final _correoController = TextEditingController(
     text: widget.correoInicial,
   );
+  final _contrasenaController = TextEditingController();
+  var _mostrarContrasena = false;
 
   @override
   void initState() {
@@ -54,6 +56,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ..dispose();
     _nombreController.dispose();
     _correoController.dispose();
+    _contrasenaController.dispose();
     super.dispose();
   }
 
@@ -63,7 +66,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool get _hayCambios =>
       _nombreController.text != widget.nombreInicial ||
-      _correoController.text != widget.correoInicial;
+      _correoController.text != widget.correoInicial ||
+      _contrasenaController.text.isNotEmpty;
 
   Future<void> _abandonarA(String destino) async {
     if (_hayCambios &&
@@ -85,6 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final usuario = _viewModel.iniciarSesion(
       nombre: _nombreController.text,
       correo: _correoController.text,
+      contrasena: _contrasenaController.text,
     );
     if (usuario == null) {
       return;
@@ -104,6 +109,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!confirmar || !mounted) return;
     _nombreController.clear();
     _correoController.clear();
+    _contrasenaController.clear();
     _viewModel.limpiarError();
     _formKey.currentState?.reset();
     setState(() {});
@@ -129,7 +135,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const Texto(texto: 'Acceso', tipo: TipoTexto.title),
                 const SizedBox(height: 8),
                 const Texto(
-                  texto: 'Introduce el nombre y el correo de tu cuenta.',
+                  texto: 'Introduce el nombre, el correo y la contraseña.',
                 ),
                 if (widget.cuentaCreada) ...[
                   const SizedBox(height: 16),
@@ -158,13 +164,44 @@ class _LoginScreenState extends State<LoginScreen> {
                 TextFormField(
                   controller: _correoController,
                   keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.done,
+                  textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
                   decoration: const InputDecoration(
                     labelText: 'Correo electrónico',
                     border: OutlineInputBorder(),
                   ),
                   validator: _validarCorreo,
+                  onChanged: (_) {
+                    _viewModel.limpiarError();
+                    _actualizar();
+                  },
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _contrasenaController,
+                  obscureText: !_mostrarContrasena,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.password],
+                  decoration: InputDecoration(
+                    labelText: 'Contraseña',
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      tooltip: _mostrarContrasena
+                          ? 'Ocultar contraseña'
+                          : 'Mostrar contraseña',
+                      onPressed: () => setState(
+                        () => _mostrarContrasena = !_mostrarContrasena,
+                      ),
+                      icon: Icon(
+                        _mostrarContrasena
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                      ),
+                    ),
+                  ),
+                  validator: (valor) => valor == null || valor.isEmpty
+                      ? 'Introduce tu contraseña.'
+                      : null,
                   onChanged: (_) {
                     _viewModel.limpiarError();
                     _actualizar();

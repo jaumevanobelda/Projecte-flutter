@@ -7,6 +7,7 @@ void main() {
     final usuario = aplicacion.usuarios.registrar(
       nombre: '  Taylor Demo  ',
       correo: '  Taylor@Example.com ',
+      contrasena: 'clave-segura',
     );
 
     expect(usuario.nombre, 'Taylor Demo');
@@ -15,13 +16,23 @@ void main() {
       aplicacion.usuarios.autenticar(
         nombre: 'Taylor Demo',
         correo: 'TAYLOR@EXAMPLE.COM',
+        contrasena: 'clave-segura',
       ),
       same(usuario),
+    );
+    expect(
+      aplicacion.usuarios.autenticar(
+        nombre: 'Taylor Demo',
+        correo: 'TAYLOR@EXAMPLE.COM',
+        contrasena: 'incorrecta',
+      ),
+      isNull,
     );
     expect(
       () => aplicacion.usuarios.registrar(
         nombre: 'Otro nombre',
         correo: 'TAYLOR@example.com',
+        contrasena: 'otra-clave',
       ),
       throwsStateError,
     );

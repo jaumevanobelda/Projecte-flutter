@@ -24,6 +24,7 @@ class RevisionReservaViewModel extends ChangeNotifier {
 
   bool get confirmando => _confirmando;
   String? get error => _error;
+  bool get desgloseDisponible => borrador?.horarioValido ?? false;
 
   List<ServicioExtra> get serviciosSeleccionados {
     final actual = espacio;
@@ -37,6 +38,11 @@ class RevisionReservaViewModel extends ChangeNotifier {
   Reserva? confirmar() {
     final actualBorrador = borrador;
     if (_confirmando || actualBorrador == null || espacio == null) return null;
+    if (!actualBorrador.horarioValido) {
+      _error = 'El horario de la reserva no es válido.';
+      notifyListeners();
+      return null;
+    }
 
     _confirmando = true;
     _error = null;

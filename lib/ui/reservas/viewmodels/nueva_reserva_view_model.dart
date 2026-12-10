@@ -65,6 +65,8 @@ class NuevaReservaViewModel extends ChangeNotifier {
   DateTime get inicioDateTime => _combinar(_fecha, _inicio);
   DateTime get finDateTime => _combinar(_fecha, _fin);
   int get duracionHoras => finDateTime.difference(inicioDateTime).inHours;
+  bool get desgloseDisponible =>
+      ReservaBorrador.esHorarioValido(inicioDateTime, finDateTime);
 
   bool get hayCambios =>
       _fecha != _fechaInicial ||
@@ -144,7 +146,8 @@ class NuevaReservaViewModel extends ChangeNotifier {
 
   String? validarFecha(DateTime? fecha) {
     if (fecha == null) return 'Selecciona una fecha.';
-    if (DateUtils.dateOnly(fecha).isBefore(DateUtils.dateOnly(DateTime.now()))) {
+    if (DateUtils.dateOnly(fecha)
+        .isBefore(DateUtils.dateOnly(DateTime.now()))) {
       return 'La fecha no puede estar en el pasado.';
     }
     return null;

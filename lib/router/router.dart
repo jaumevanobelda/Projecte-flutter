@@ -3,6 +3,7 @@ import 'package:entrega_1/ui/acceso/ui/register_screen.dart';
 import 'package:entrega_1/data/repositories/aplicacion_repository.dart';
 import 'package:entrega_1/ui/core/redirect.dart';
 import 'package:entrega_1/ui/core/ui/view_models/sesion_view_model.dart';
+import 'package:entrega_1/ui/core/ui/pagina_no_encontrada_screen.dart';
 import 'package:entrega_1/ui/espacios/ui/espacio_detalle_screen.dart';
 import 'package:entrega_1/ui/espacios/ui/espacios_screen.dart';
 import 'package:entrega_1/ui/espacios/viewmodels/espacios_view_model.dart';
@@ -32,7 +33,7 @@ GoRouter crearRouter(SesionViewModel sesion) => GoRouter(
   debugLogDiagnostics: true,
   refreshListenable: sesion,
   redirect: (context, state) => redirect(state.uri, sesion.sesionIniciada),
-  // errorBuilder: (context, state) => const PaginaNoEncontradaScreen(),
+  errorBuilder: (context, state) => const PaginaNoEncontradaScreen(),
   routes: [
     GoRoute(path: '/', redirect: (context, state) => "/espacios"),
     GoRoute(

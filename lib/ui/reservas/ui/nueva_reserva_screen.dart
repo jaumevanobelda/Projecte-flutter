@@ -45,9 +45,7 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
           borrador: widget.borrador,
         );
     _viewModel.addListener(_actualizar);
-    _asistentesController = TextEditingController(
-      text: _viewModel.asistentes,
-    );
+    _asistentesController = TextEditingController(text: _viewModel.asistentes);
   }
 
   Espacio? get _espacio => _viewModel.espacio;
@@ -55,8 +53,7 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
   DateTime get _fecha => _viewModel.fecha;
   TimeOfDay get _inicio => _viewModel.inicio;
   TimeOfDay get _fin => _viewModel.fin;
-  Set<String> get _serviciosSeleccionados =>
-      _viewModel.serviciosSeleccionados;
+  Set<String> get _serviciosSeleccionados => _viewModel.serviciosSeleccionados;
   int get _duracionHoras => _viewModel.duracionHoras;
   bool get _hayCambios => _viewModel.hayCambios;
 
@@ -158,10 +155,7 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
     }
     final borrador = _viewModel.crearBorrador();
     if (borrador == null) return;
-    context.go(
-      '/reserva/${widget.espacioId}/revision',
-      extra: borrador,
-    );
+    context.go('/reserva/${widget.espacioId}/revision', extra: borrador);
   }
 
   @override
@@ -322,13 +316,24 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
                 else
                   ...espacio.serviciosDisponibles.map(_servicioSelector),
                 const SizedBox(height: 24),
-                _ResumenReserva(
-                  espacio: espacio,
-                  duracionHoras: _duracionHoras,
-                  extrasCentimos: _viewModel.extrasCentimos,
-                  alquilerCentimos: _viewModel.alquilerCentimos,
-                  totalCentimos: _viewModel.totalCentimos,
-                ),
+                if (_viewModel.desgloseDisponible)
+                  _ResumenReserva(
+                    espacio: espacio,
+                    duracionHoras: _duracionHoras,
+                    extrasCentimos: _viewModel.extrasCentimos,
+                    alquilerCentimos: _viewModel.alquilerCentimos,
+                    totalCentimos: _viewModel.totalCentimos,
+                  )
+                else
+                  const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Texto(
+                        texto:
+                            'Completa un horario válido para ver el desglose.',
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
@@ -355,10 +360,8 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
       value: _serviciosSeleccionados.contains(servicio.id),
       title: Texto(texto: servicio.nombre),
       subtitle: Texto(texto: '${_precio(servicio.precioCentimos)} EUR'),
-      onChanged: (seleccionado) => _viewModel.alternarServicio(
-        servicio.id,
-        seleccionado ?? false,
-      ),
+      onChanged: (seleccionado) =>
+          _viewModel.alternarServicio(servicio.id, seleccionado ?? false),
     );
   }
 }
