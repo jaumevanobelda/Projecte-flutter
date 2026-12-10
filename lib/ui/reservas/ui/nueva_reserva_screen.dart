@@ -1,101 +1,74 @@
+import 'package:entrega_1/data/repositories/aplicacion_repository.dart';
 import 'package:entrega_1/domain/models/espacio.dart';
-import 'package:entrega_1/domain/models/precio_reserva.dart';
 import 'package:entrega_1/domain/models/servicio_extra.dart';
-import 'package:entrega_1/ui/espacios/viewmodels/espacios_view_model.dart';
 import 'package:entrega_1/ui/core/ui/boton.dart';
+import 'package:entrega_1/ui/core/ui/dialogo_confirmacion.dart';
 import 'package:entrega_1/ui/core/ui/texto.dart';
 import 'package:entrega_1/ui/reservas/models/reserva_borrador.dart';
+import 'package:entrega_1/ui/reservas/viewmodels/nueva_reserva_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class NuevaReservaScreen extends StatefulWidget {
-  const NuevaReservaScreen({super.key, required this.espacioId, this.borrador});
+  const NuevaReservaScreen({
+    super.key,
+    required this.espacioId,
+    this.borrador,
+    this.viewModel,
+  });
 
   final String espacioId;
   final ReservaBorrador? borrador;
+  final NuevaReservaViewModel? viewModel;
 
   @override
   State<NuevaReservaScreen> createState() => _NuevaReservaScreenState();
 }
 
 class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
-  final _viewModel = EspaciosViewModel();
+  late final NuevaReservaViewModel _viewModel;
   final _formKey = GlobalKey<FormState>();
   final _fechaKey = GlobalKey<FormFieldState<DateTime>>();
   final _inicioKey = GlobalKey<FormFieldState<TimeOfDay>>();
   final _finKey = GlobalKey<FormFieldState<TimeOfDay>>();
-  late final Espacio? _espacio;
-  String? _actividad;
-  late DateTime _fecha;
-  late TimeOfDay _inicio;
-  late TimeOfDay _fin;
   late final TextEditingController _asistentesController;
-  final _serviciosSeleccionados = <String>{};
-  late final DateTime _fechaInicial;
-  late final String? _actividadInicial;
-  late final TimeOfDay _inicioInicial;
-  late final TimeOfDay _finInicial;
-  late final String _asistentesIniciales;
-  late final Set<String> _serviciosIniciales;
   var _redireccionandoTrasPop = false;
 
   @override
   void initState() {
     super.initState();
-    final espacio = _viewModel.obtenerPorId(widget.espacioId);
-    _espacio = espacio;
-    final borrador = widget.borrador;
-    if (borrador != null) {
-      _actividad = borrador.actividad;
-      _fecha = DateTime(
-        borrador.inicio.year,
-        borrador.inicio.month,
-        borrador.inicio.day,
-      );
-      _inicio = TimeOfDay.fromDateTime(borrador.inicio);
-      _fin = TimeOfDay.fromDateTime(borrador.fin);
-      _asistentesController = TextEditingController(
-        text: '${borrador.asistentes}',
-      );
-      _serviciosSeleccionados.addAll(borrador.servicioIds);
-    } else {
-      if (espacio != null && espacio.actividades.isNotEmpty) {
-        _actividad = espacio.actividades.first;
-      }
-      final siguienteDia = DateTime.now().add(const Duration(days: 1));
-      _fecha = DateTime(
-        siguienteDia.year,
-        siguienteDia.month,
-        siguienteDia.day,
-      );
-      _inicio = const TimeOfDay(hour: 10, minute: 0);
-      _fin = const TimeOfDay(hour: 12, minute: 0);
-      _asistentesController = TextEditingController(text: '1');
-    }
-
-    _fechaInicial = _fecha;
-    _actividadInicial = _actividad;
-    _inicioInicial = _inicio;
-    _finInicial = _fin;
-    _asistentesIniciales = _asistentesController.text;
-    _serviciosIniciales = Set.of(_serviciosSeleccionados);
+    _viewModel =
+        widget.viewModel ??
+        NuevaReservaViewModel(
+          espacios: AplicacionRepository().espacios,
+          espacioId: widget.espacioId,
+          borrador: widget.borrador,
+        );
+    _viewModel.addListener(_actualizar);
+    _asistentesController = TextEditingController(
+      text: _viewModel.asistentes,
+    );
   }
 
-  bool get _hayCambios =>
-      _fecha != _fechaInicial ||
-      _actividad != _actividadInicial ||
-      _inicio != _inicioInicial ||
-      _fin != _finInicial ||
-      _asistentesController.text != _asistentesIniciales ||
-      _serviciosSeleccionados.length != _serviciosIniciales.length ||
-      !_serviciosSeleccionados.containsAll(_serviciosIniciales);
+  Espacio? get _espacio => _viewModel.espacio;
+  String? get _actividad => _viewModel.actividad;
+  DateTime get _fecha => _viewModel.fecha;
+  TimeOfDay get _inicio => _viewModel.inicio;
+  TimeOfDay get _fin => _viewModel.fin;
+  Set<String> get _serviciosSeleccionados =>
+      _viewModel.serviciosSeleccionados;
+  int get _duracionHoras => _viewModel.duracionHoras;
+  bool get _hayCambios => _viewModel.hayCambios;
 
-  DateTime get _inicioDateTime => _combinar(_fecha, _inicio);
-  DateTime get _finDateTime => _combinar(_fecha, _fin);
-  int get _duracionHoras => _finDateTime.difference(_inicioDateTime).inHours;
+  void _actualizar() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
+    _viewModel
+      ..removeListener(_actualizar)
+      ..dispose();
     _asistentesController.dispose();
     super.dispose();
   }
@@ -108,7 +81,7 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
       initialDate: _fecha,
     );
     if (fecha != null) {
-      setState(() => _fecha = DateUtils.dateOnly(fecha));
+      _viewModel.cambiarFecha(fecha);
       _fechaKey.currentState?.didChange(_fecha);
       _inicioKey.currentState?.validate();
       _finKey.currentState?.validate();
@@ -121,82 +94,32 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
       initialTime: inicio ? _inicio : _fin,
     );
     if (hora == null) return;
-    setState(() {
-      if (inicio) {
-        _inicio = hora;
-      } else {
-        _fin = hora;
-      }
-    });
+    if (inicio) {
+      _viewModel.cambiarInicio(hora);
+    } else {
+      _viewModel.cambiarFin(hora);
+    }
     (inicio ? _inicioKey : _finKey).currentState?.didChange(hora);
     _finKey.currentState?.validate();
   }
 
-  String? _validarInicio(TimeOfDay? hora) {
-    if (hora == null) return 'Selecciona la hora de inicio.';
-    if (hora.minute != 0) return 'La hora de inicio debe estar en punto.';
-    if (!_inicioDateTime.isAfter(DateTime.now())) {
-      return 'La fecha y hora de inicio deben ser futuras.';
-    }
-    return null;
-  }
+  String? _validarInicio(TimeOfDay? hora) => _viewModel.validarInicio(hora);
 
-  String? _validarFin(TimeOfDay? hora) {
-    if (hora == null) return 'Selecciona la hora de fin.';
-    if (hora.minute != 0) return 'La hora de fin debe estar en punto.';
-    if (!hora.isAfter(_inicio)) {
-      return 'La hora de fin debe ser posterior al inicio.';
-    }
-    if (_finDateTime.difference(_inicioDateTime).inMinutes < 60) {
-      return 'La duración mínima es de una hora.';
-    }
-    return null;
-  }
+  String? _validarFin(TimeOfDay? hora) => _viewModel.validarFin(hora);
 
-  String? _validarFecha(DateTime? fecha) {
-    if (fecha == null) return 'Selecciona una fecha.';
-    if (DateUtils.dateOnly(fecha)
-        .isBefore(DateUtils.dateOnly(DateTime.now()))) {
-      return 'La fecha no puede estar en el pasado.';
-    }
-    return null;
-  }
+  String? _validarFecha(DateTime? fecha) => _viewModel.validarFecha(fecha);
 
-  String? _validarAsistentes(String? valor) {
-    final asistentes = int.tryParse(valor?.trim() ?? '');
-    if (asistentes == null) return 'Introduce un número entero de asistentes.';
-    final aforo = _espacio?.aforo ?? 0;
-    if (asistentes < 1 || asistentes > aforo) {
-      return 'El número debe estar entre 1 y $aforo.';
-    }
-    return null;
-  }
+  String? _validarAsistentes(String? valor) =>
+      _viewModel.validarAsistentes(valor);
 
   Future<bool> _confirmarDescarte() async {
     if (!_hayCambios) return true;
-    return await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Texto(
-              texto: 'Descartar cambios',
-              tipo: TipoTexto.subtitle,
-            ),
-            content: const Texto(
-              texto: 'Los datos introducidos se perderán. ¿Quieres continuar?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => context.pop(false),
-                child: const Text('Seguir editando'),
-              ),
-              TextButton(
-                onPressed: () => context.pop(true),
-                child: const Text('Descartar'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    return mostrarDialogoConfirmacion(
+      context,
+      titulo: 'Descartar cambios',
+      mensaje: 'Los datos introducidos se perderán. ¿Quieres continuar?',
+      textoConfirmar: 'Descartar',
+    );
   }
 
   Future<void> _volverAlDetalle() async {
@@ -205,24 +128,16 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
     }
   }
 
-  void _limpiar() async {
-    if (!await _confirmarDescarte() || !mounted) return;
-    final espacio = _espacio;
-    setState(() {
-      _actividad = espacio == null || espacio.actividades.isEmpty
-          ? null
-          : espacio.actividades.first;
-      final siguienteDia = DateTime.now().add(const Duration(days: 1));
-      _fecha = DateTime(
-        siguienteDia.year,
-        siguienteDia.month,
-        siguienteDia.day,
-      );
-      _inicio = const TimeOfDay(hour: 10, minute: 0);
-      _fin = const TimeOfDay(hour: 12, minute: 0);
-      _asistentesController.text = '1';
-      _serviciosSeleccionados.clear();
-    });
+  Future<void> _limpiar() async {
+    final confirmar = await mostrarDialogoConfirmacion(
+      context,
+      titulo: 'Limpiar formulario',
+      mensaje: 'Se restablecerán los datos de la reserva. ¿Quieres continuar?',
+      textoConfirmar: 'Limpiar',
+    );
+    if (!confirmar || !mounted) return;
+    _viewModel.limpiar();
+    _asistentesController.text = _viewModel.asistentes;
     _formKey.currentState?.reset();
     _fechaKey.currentState?.didChange(_fecha);
     _inicioKey.currentState?.didChange(_inicio);
@@ -241,31 +156,12 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
         _finKey.currentState?.hasError == true) {
       return;
     }
-    final espacio = _espacio;
-    final actividad = _actividad;
-    final asistentes = int.tryParse(_asistentesController.text.trim());
-    if (espacio == null || actividad == null || asistentes == null) return;
-
-    final original = widget.borrador;
-    final borrador = original == null
-        ? ReservaBorrador.crear(
-            espacioId: espacio.id,
-            actividad: actividad,
-            inicio: _inicioDateTime,
-            fin: _finDateTime,
-            asistentes: asistentes,
-            servicioIds: _serviciosSeleccionados.toList(),
-          )
-        : ReservaBorrador(
-            id: original.id,
-            espacioId: espacio.id,
-            actividad: actividad,
-            inicio: _inicioDateTime,
-            fin: _finDateTime,
-            asistentes: asistentes,
-            servicioIds: _serviciosSeleccionados.toList(),
-          );
-    context.go('/reserva/${espacio.id}/revision', extra: borrador);
+    final borrador = _viewModel.crearBorrador();
+    if (borrador == null) return;
+    context.go(
+      '/reserva/${widget.espacioId}/revision',
+      extra: borrador,
+    );
   }
 
   @override
@@ -337,9 +233,7 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
                         ),
                       )
                       .toList(),
-                  onChanged: (valor) {
-                    if (valor != null) setState(() => _actividad = valor);
-                  },
+                  onChanged: _viewModel.cambiarActividad,
                   validator: (valor) =>
                       valor == null || !espacio.admiteActividad(valor)
                       ? 'Selecciona una actividad válida.'
@@ -419,7 +313,7 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
                     border: const OutlineInputBorder(),
                   ),
                   validator: _validarAsistentes,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: _viewModel.cambiarAsistentes,
                 ),
                 const SizedBox(height: 24),
                 const _TituloFormulario(texto: 'Servicios extra'),
@@ -431,16 +325,9 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
                 _ResumenReserva(
                   espacio: espacio,
                   duracionHoras: _duracionHoras,
-                  extrasCentimos: _extrasCentimos(espacio),
-                  alquilerCentimos: PrecioReserva.alquilerCentimos(
-                    espacio.precioHoraCentimos,
-                    _duracionHoras,
-                  ),
-                  totalCentimos: PrecioReserva.totalCentimos(
-                    tarifaHoraCentimos: espacio.precioHoraCentimos,
-                    duracionHoras: _duracionHoras,
-                    extrasCentimos: _extrasCentimos(espacio),
-                  ),
+                  extrasCentimos: _viewModel.extrasCentimos,
+                  alquilerCentimos: _viewModel.alquilerCentimos,
+                  totalCentimos: _viewModel.totalCentimos,
                 ),
                 const SizedBox(height: 20),
                 SizedBox(
@@ -462,29 +349,18 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
     );
   }
 
-  int _extrasCentimos(Espacio espacio) =>
-      PrecioReserva.extrasCentimos(espacio, _serviciosSeleccionados);
-
   Widget _servicioSelector(ServicioExtra servicio) {
     return CheckboxListTile(
       contentPadding: EdgeInsets.zero,
       value: _serviciosSeleccionados.contains(servicio.id),
       title: Texto(texto: servicio.nombre),
       subtitle: Texto(texto: '${_precio(servicio.precioCentimos)} EUR'),
-      onChanged: (seleccionado) {
-        setState(() {
-          if (seleccionado == true) {
-            _serviciosSeleccionados.add(servicio.id);
-          } else {
-            _serviciosSeleccionados.remove(servicio.id);
-          }
-        });
-      },
+      onChanged: (seleccionado) => _viewModel.alternarServicio(
+        servicio.id,
+        seleccionado ?? false,
+      ),
     );
   }
-
-  DateTime _combinar(DateTime fecha, TimeOfDay hora) =>
-      DateTime(fecha.year, fecha.month, fecha.day, hora.hour, hora.minute);
 }
 
 class _TituloFormulario extends StatelessWidget {

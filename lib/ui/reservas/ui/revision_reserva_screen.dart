@@ -1,68 +1,50 @@
-import 'package:entrega_1/data/repositories/aplicacion_repository.dart';
 import 'package:entrega_1/ui/core/ui/boton.dart';
 import 'package:entrega_1/ui/core/ui/texto.dart';
-import 'package:entrega_1/ui/reservas/models/reserva_borrador.dart';
+import 'package:entrega_1/ui/reservas/viewmodels/revision_reserva_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class RevisionReservaScreen extends StatefulWidget {
-  const RevisionReservaScreen({
-    super.key,
-    required this.espacioId,
-    required this.usuarioId,
-    required this.aplicacion,
-    this.borrador,
-  });
+  const RevisionReservaScreen({super.key, required this.viewModel});
 
-  final String espacioId;
-  final String usuarioId;
-  final AplicacionRepository aplicacion;
-  final ReservaBorrador? borrador;
+  final RevisionReservaViewModel viewModel;
 
   @override
   State<RevisionReservaScreen> createState() => _RevisionReservaScreenState();
 }
 
 class _RevisionReservaScreenState extends State<RevisionReservaScreen> {
-  bool _confirmando = false;
-  String? _error;
+  RevisionReservaViewModel get _viewModel => widget.viewModel;
 
-  void _confirmar(ReservaBorrador borrador) {
-    if (_confirmando) return;
-    setState(() {
-      _confirmando = true;
-      _error = null;
-    });
+  @override
+  void initState() {
+    super.initState();
+    _viewModel.addListener(_actualizar);
+  }
 
-    try {
-      final reserva = widget.aplicacion.reservas.crear(
-        solicitudId: borrador.id,
-        espacioId: widget.espacioId,
-        usuarioId: widget.usuarioId,
-        actividad: borrador.actividad,
-        inicio: borrador.inicio,
-        fin: borrador.fin,
-        asistentes: borrador.asistentes,
-        servicioIds: borrador.servicioIds,
-      );
-      if (mounted) context.go('/reservas/${reserva.id}');
-    } on ArgumentError catch (error) {
-      setState(() {
-        _confirmando = false;
-        _error = error.message.toString();
-      });
-    } on StateError catch (error) {
-      setState(() {
-        _confirmando = false;
-        _error = error.message;
-      });
+  @override
+  void dispose() {
+    _viewModel
+      ..removeListener(_actualizar)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _actualizar() {
+    if (mounted) setState(() {});
+  }
+
+  void _confirmar() {
+    final reserva = _viewModel.confirmar();
+    if (reserva != null && mounted) {
+      context.go('/reservas/${reserva.id}');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final borrador = widget.borrador;
-    final espacio = widget.aplicacion.espacios.obtenerPorId(widget.espacioId);
+    final borrador = _viewModel.borrador;
+    final espacio = _viewModel.espacio;
     if (borrador == null || espacio == null) {
       return Scaffold(
         appBar: AppBar(title: const Texto(texto: 'Revisión')),
@@ -78,7 +60,8 @@ class _RevisionReservaScreenState extends State<RevisionReservaScreen> {
                 const SizedBox(height: 16),
                 Boton(
                   texto: 'Volver al detalle',
-                  onPressed: () => context.go('/espacios/${widget.espacioId}'),
+                  onPressed: () =>
+                      context.go('/espacios/${_viewModel.espacioId}'),
                 ),
               ],
             ),
@@ -87,9 +70,7 @@ class _RevisionReservaScreenState extends State<RevisionReservaScreen> {
       );
     }
 
-    final extras = espacio.serviciosDisponibles
-        .where((servicio) => borrador.servicioIds.contains(servicio.id))
-        .toList();
+    final extras = _viewModel.serviciosSeleccionados;
     return Scaffold(
       appBar: AppBar(
         title: const Texto(texto: 'Revisar reserva', tipo: TipoTexto.subtitle),
@@ -176,10 +157,10 @@ class _RevisionReservaScreenState extends State<RevisionReservaScreen> {
               ),
             ),
           ),
-          if (_error != null) ...[
+          if (_viewModel.error != null) ...[
             const SizedBox(height: 12),
             Text(
-              _error!,
+              _viewModel.error!,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ],
@@ -187,17 +168,19 @@ class _RevisionReservaScreenState extends State<RevisionReservaScreen> {
           Boton(
             texto: 'Volver a editar',
             tipo: TipoBoton.secundario,
-            onPressed: _confirmando
+            onPressed: _viewModel.confirmando
                 ? null
                 : () => context.go(
-                    '/reserva/${widget.espacioId}',
+                    '/reserva/${_viewModel.espacioId}',
                     extra: borrador,
                   ),
           ),
           const SizedBox(height: 10),
           Boton(
-            texto: _confirmando ? 'Confirmando…' : 'Confirmar reserva',
-            onPressed: _confirmando ? null : () => _confirmar(borrador),
+            texto: _viewModel.confirmando
+                ? 'Confirmando…'
+                : 'Confirmar reserva',
+            onPressed: _viewModel.confirmando ? null : _confirmar,
           ),
           const SizedBox(height: 8),
           const Texto(

@@ -1,6 +1,8 @@
 import 'package:entrega_1/data/repositories/usuarios_repository.dart';
 import 'package:entrega_1/ui/core/ui/boton.dart';
+import 'package:entrega_1/ui/core/ui/dialogo_confirmacion.dart';
 import 'package:entrega_1/ui/core/ui/texto.dart';
+import 'package:entrega_1/ui/acceso/viewmodels/registro_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -20,40 +22,74 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
+  late final RegistroViewModel _viewModel;
   final _nombreController = TextEditingController();
   final _correoController = TextEditingController();
   final _confirmarCorreoController = TextEditingController();
-  bool _enviando = false;
-  String? _errorCorreo;
+  var _condicionesAceptadas = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel = RegistroViewModel(widget.usuarios)
+      ..addListener(_actualizar);
+  }
 
   @override
   void dispose() {
+    _viewModel
+      ..removeListener(_actualizar)
+      ..dispose();
     _nombreController.dispose();
     _correoController.dispose();
     _confirmarCorreoController.dispose();
     super.dispose();
   }
 
+  void _actualizar() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _hayCambios =>
+      _nombreController.text.isNotEmpty ||
+      _correoController.text.isNotEmpty ||
+      _confirmarCorreoController.text.isNotEmpty ||
+      _condicionesAceptadas;
+
+  String get _rutaLogin => Uri(
+    path: '/login',
+    queryParameters: {'destino': widget.destino},
+  ).toString();
+
+  Future<void> _abandonarA(String destino) async {
+    if (_hayCambios &&
+        !await mostrarDialogoConfirmacion(
+          context,
+          titulo: 'Descartar cambios',
+          mensaje: 'Los datos introducidos se perderán. ¿Quieres continuar?',
+          textoConfirmar: 'Descartar',
+        )) {
+      return;
+    }
+    if (mounted) context.go(destino);
+  }
+
   void _registrar() {
-    if (_enviando) return;
+    if (_viewModel.enviando) return;
     FocusScope.of(context).unfocus();
     final formularioValido = _formKey.currentState!.validate();
     final correo = _correoController.text.trim().toLowerCase();
-    final correoDuplicado =
-        _validarCorreo(correo) == null &&
-        widget.usuarios.correoRegistrado(correo);
-    setState(
-      () => _errorCorreo = correoDuplicado
-          ? 'Este correo ya está registrado'
-          : null,
-    );
-    if (!formularioValido || correoDuplicado) return;
+    _viewModel.limpiarError();
+    final correoDisponible = _validarCorreo(correo) != null
+        ? true
+        : _viewModel.validarCorreoDisponible(correo);
+    if (!formularioValido || !correoDisponible) return;
 
-    setState(() => _enviando = true);
-    final usuario = widget.usuarios.registrar(
+    final usuario = _viewModel.registrar(
       nombre: _nombreController.text.trim(),
       correo: correo,
     );
+    if (usuario == null) return;
     final destino = Uri(
       path: '/login',
       queryParameters: {
@@ -66,18 +102,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
     context.go(destino.toString());
   }
 
-  void _limpiar() {
+  Future<void> _limpiar() async {
+    final confirmar = await mostrarDialogoConfirmacion(
+      context,
+      titulo: 'Limpiar formulario',
+      mensaje: 'Se borrarán los datos introducidos. ¿Quieres continuar?',
+      textoConfirmar: 'Limpiar',
+    );
+    if (!confirmar || !mounted) return;
     _formKey.currentState?.reset();
     _nombreController.clear();
     _correoController.clear();
     _confirmarCorreoController.clear();
-    setState(() => _errorCorreo = null);
+    _viewModel.limpiarError();
+    setState(() => _condicionesAceptadas = false);
   }
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Center(
+    return PopScope(
+      canPop: !_hayCambios,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _hayCambios) _abandonarA(_rutaLogin);
+      },
+      child: SafeArea(
+        child: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(32),
           child: Form(
@@ -93,6 +142,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 20),
                 TextFormField(
                   controller: _nombreController,
+                  onChanged: (_) => _actualizar(),
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
@@ -111,10 +161,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   decoration: InputDecoration(
                     labelText: 'Correo electrónico',
                     border: const OutlineInputBorder(),
-                    errorText: _errorCorreo,
+                    errorText: _viewModel.error,
                   ),
                   validator: _validarCorreo,
-                  onChanged: (_) => setState(() => _errorCorreo = null),
+                  onChanged: (_) {
+                    _viewModel.limpiarError();
+                    _actualizar();
+                  },
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -125,6 +178,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     labelText: 'Confirmar correo electrónico',
                     border: OutlineInputBorder(),
                   ),
+                  onChanged: (_) => _actualizar(),
                   validator: (valor) {
                     final resultado = _validarCorreo(valor);
                     if (resultado != null) return resultado;
@@ -150,7 +204,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         title: const Text('Acepto las condiciones de uso'),
                         controlAffinity: ListTileControlAffinity.leading,
                         onChanged: (valor) {
-                          campo.didChange(valor ?? false);
+                          final aceptadas = valor ?? false;
+                          campo.didChange(aceptadas);
+                          setState(() => _condicionesAceptadas = aceptadas);
                         },
                       ),
                       if (campo.errorText != null)
@@ -168,26 +224,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 const SizedBox(height: 16),
                 Boton(
-                  texto: _enviando ? 'Creando cuenta…' : 'Crear cuenta',
+                  texto: _viewModel.enviando ? 'Creando cuenta…' : 'Crear cuenta',
                   tipo: TipoBoton.principal,
-                  onPressed: _enviando ? null : _registrar,
+                  onPressed: _viewModel.enviando ? null : _registrar,
                 ),
                 TextButton(onPressed: _limpiar, child: const Text('Limpiar')),
                 const SizedBox(height: 8),
                 Boton(
                   texto: 'Volver al acceso',
                   tipo: TipoBoton.secundario,
-                  onPressed: () => context.go(
-                    Uri(
-                      path: '/login',
-                      queryParameters: {'destino': widget.destino},
-                    ).toString(),
-                  ),
+                  onPressed: () => _abandonarA(_rutaLogin),
                 ),
               ],
             ),
           ),
         ),
+      ),
       ),
     );
   }

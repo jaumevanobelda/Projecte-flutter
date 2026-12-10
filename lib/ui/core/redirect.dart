@@ -1,5 +1,5 @@
-const rutasProtegidas = ["/espacios", "/reservas", "/perfil", "/reserva"];
-const rutasSesion = ["/espacios", "/reservas"];
+const rutasProtegidas = ["/reservas", "/perfil", "/reserva", "/espacios/"];
+const rutasSesion = ["/login", "/register"];
 
 String _normalizar(String path) => path.length > 1 && path.endsWith('/')
     ? path.substring(0, path.length - 1)
@@ -7,13 +7,13 @@ String _normalizar(String path) => path.length > 1 && path.endsWith('/')
 
 String? redirect(Uri uri, bool sesionIniciada) {
   final path = _normalizar(uri.path);
-  final rutaProtegida =
-      rutasProtegidas.contains(path) || path.startsWith('/reserva/');
+  final rutaProtegida = path.startsWith(RegExp("(${rutasProtegidas.join("|")})"));
+
 
   if (rutaProtegida) {
-    return sesionIniciada ? null : "/login";
+    return sesionIniciada ? null : "/login?destino=$path";
   }
-  if (rutasSesion.contains(path) && sesionIniciada) {
+  if (path.startsWith(RegExp("(${rutasSesion.join("|")})")) && sesionIniciada) {
     return "/espacios";
   }
   return null;

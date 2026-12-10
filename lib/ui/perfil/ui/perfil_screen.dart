@@ -1,5 +1,6 @@
 import 'package:entrega_1/domain/models/usuario.dart';
 import 'package:entrega_1/ui/core/ui/boton.dart';
+import 'package:entrega_1/ui/core/ui/dialogo_confirmacion.dart';
 import 'package:entrega_1/ui/core/ui/opcion_ajustes.dart';
 import 'package:entrega_1/ui/core/ui/texto.dart';
 import 'package:flutter/material.dart';
@@ -26,7 +27,14 @@ class PerfilScreen extends StatefulWidget {
 class _PerfilScreenState extends State<PerfilScreen> {
   var _notificacionesActivas = true;
 
-  void _cerrarSesion() {
+  Future<void> _cerrarSesion() async {
+    final confirmar = await mostrarDialogoConfirmacion(
+      context,
+      titulo: 'Cerrar sesión',
+      mensaje: '¿Quieres cerrar la sesión actual?',
+      textoConfirmar: 'Cerrar sesión',
+    );
+    if (!confirmar || !mounted) return;
     if (widget.onCerrarSesion != null) {
       widget.onCerrarSesion!();
       return;

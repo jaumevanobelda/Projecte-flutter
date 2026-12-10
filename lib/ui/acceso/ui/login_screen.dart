@@ -1,7 +1,9 @@
 import 'package:entrega_1/ui/core/ui/boton.dart';
+import 'package:entrega_1/ui/core/ui/dialogo_confirmacion.dart';
 import 'package:entrega_1/ui/core/ui/texto.dart';
 import 'package:entrega_1/data/repositories/usuarios_repository.dart';
 import 'package:entrega_1/domain/models/usuario.dart';
+import 'package:entrega_1/ui/acceso/viewmodels/acceso_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -22,46 +24,69 @@ class LoginScreen extends StatefulWidget {
   final String nombreInicial;
   final String correoInicial;
   final bool cuentaCreada;
-
+  
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  
   final _formKey = GlobalKey<FormState>();
+  late final AccesoViewModel _viewModel;
   late final _nombreController = TextEditingController(
     text: widget.nombreInicial,
   );
   late final _correoController = TextEditingController(
     text: widget.correoInicial,
   );
-  String? _errorAcceso;
-  bool _enviando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel = AccesoViewModel(widget.usuarios)
+      ..addListener(_actualizar);
+  }
 
   @override
   void dispose() {
+    _viewModel
+      ..removeListener(_actualizar)
+      ..dispose();
     _nombreController.dispose();
     _correoController.dispose();
     super.dispose();
+  }
+
+  void _actualizar() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _hayCambios =>
+      _nombreController.text != widget.nombreInicial ||
+      _correoController.text != widget.correoInicial;
+
+  Future<void> _abandonarA(String destino) async {
+    if (_hayCambios &&
+        !await mostrarDialogoConfirmacion(
+          context,
+          titulo: 'Descartar cambios',
+          mensaje: 'Los datos introducidos se perderán. ¿Quieres continuar?',
+          textoConfirmar: 'Descartar',
+        )) {
+      return;
+    }
+    if (mounted) context.go(destino);
   }
 
   void _entrar() {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() {
-      _enviando = true;
-      _errorAcceso = null;
-    });
-    final usuario = widget.usuarios.autenticar(
+    final usuario = _viewModel.iniciarSesion(
       nombre: _nombreController.text,
       correo: _correoController.text,
     );
     if (usuario == null) {
-      setState(() {
-        _enviando = false;
-        _errorAcceso = 'Los datos de acceso no son correctos';
-      });
       return;
     }
 
@@ -69,17 +94,31 @@ class _LoginScreenState extends State<LoginScreen> {
     if (mounted) context.go(widget.destino);
   }
 
-  void _limpiar() {
+  Future<void> _limpiar() async {
+    final confirmar = await mostrarDialogoConfirmacion(
+      context,
+      titulo: 'Limpiar formulario',
+      mensaje: 'Se borrarán los datos introducidos. ¿Quieres continuar?',
+      textoConfirmar: 'Limpiar',
+    );
+    if (!confirmar || !mounted) return;
     _nombreController.clear();
     _correoController.clear();
-    setState(() => _errorAcceso = null);
+    _viewModel.limpiarError();
     _formKey.currentState?.reset();
+    setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Center(
+    print(widget.destino);
+    return PopScope(
+      canPop: !_hayCambios,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _hayCambios) _abandonarA('/espacios');
+      },
+      child: SafeArea(
+        child: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(32),
           child: Form(
@@ -110,7 +149,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   validator: (valor) => valor == null || valor.trim().isEmpty
                       ? 'Introduce tu nombre.'
                       : null,
-                  onChanged: (_) => setState(() => _errorAcceso = null),
+                  onChanged: (_) {
+                    _viewModel.limpiarError();
+                    _actualizar();
+                  },
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -123,10 +165,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     border: OutlineInputBorder(),
                   ),
                   validator: _validarCorreo,
-                  onChanged: (_) => setState(() => _errorAcceso = null),
+                  onChanged: (_) {
+                    _viewModel.limpiarError();
+                    _actualizar();
+                  },
                   onFieldSubmitted: (_) => _entrar(),
                 ),
-                if (_errorAcceso case final error?) ...[
+                if (_viewModel.error case final error?) ...[
                   const SizedBox(height: 12),
                   Text(
                     error,
@@ -137,16 +182,18 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
                 const SizedBox(height: 20),
                 Boton(
-                  texto: _enviando ? 'Comprobando…' : 'Iniciar sesión',
+                  texto: _viewModel.enviando
+                      ? 'Comprobando…'
+                      : 'Iniciar sesión',
                   tipo: TipoBoton.principal,
-                  onPressed: _enviando ? null : _entrar,
+                  onPressed: _viewModel.enviando ? null : _entrar,
                 ),
                 TextButton(onPressed: _limpiar, child: const Text('Limpiar')),
                 const Divider(height: 24),
                 Boton(
                   texto: 'Crear una cuenta',
                   tipo: TipoBoton.secundario,
-                  onPressed: () => context.go(
+                  onPressed: () => _abandonarA(
                     Uri(
                       path: '/register',
                       queryParameters: {'destino': widget.destino},
@@ -154,13 +201,14 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 TextButton(
-                  onPressed: () => context.go('/espacios'),
+                  onPressed: () => _abandonarA('/espacios'),
                   child: const Text('Explorar espacios sin iniciar sesión'),
                 ),
               ],
             ),
           ),
         ),
+      ),
       ),
     );
   }

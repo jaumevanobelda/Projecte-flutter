@@ -1,26 +1,19 @@
-import 'package:entrega_1/data/repositories/aplicacion_repository.dart';
 import 'package:entrega_1/domain/models/reserva.dart';
 import 'package:entrega_1/ui/core/ui/boton.dart';
 import 'package:entrega_1/ui/core/ui/texto.dart';
+import 'package:entrega_1/ui/reservas/viewmodels/reserva_confirmada_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class ReservaConfirmadaScreen extends StatelessWidget {
-  const ReservaConfirmadaScreen({
-    super.key,
-    required this.reservaId,
-    required this.usuarioId,
-    required this.aplicacion,
-  });
+  const ReservaConfirmadaScreen({super.key, required this.viewModel});
 
-  final String reservaId;
-  final String usuarioId;
-  final AplicacionRepository aplicacion;
+  final ReservaConfirmadaViewModel viewModel;
 
   @override
   Widget build(BuildContext context) {
-    final reserva = aplicacion.reservas.obtenerPorId(reservaId);
-    if (reserva == null || reserva.usuario.id != usuarioId) {
+    final reserva = viewModel.reserva;
+    if (reserva == null) {
       return Scaffold(
         appBar: AppBar(title: const Texto(texto: 'Reserva')),
         body: const Center(

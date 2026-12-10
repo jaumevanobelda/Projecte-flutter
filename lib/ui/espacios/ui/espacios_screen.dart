@@ -31,7 +31,7 @@ class _EspaciosScreenState extends State<EspaciosScreen> {
       return;
     }
 
-    context.go('/espacios/${espacio.id}');
+    context.push('/espacios/${espacio.id}');
   }
 
   @override

@@ -26,6 +26,15 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
   late final List<DisponibilidadDia> _disponibilidad;
   var _paginaGaleria = 0;
 
+  void _volver() {
+    if (context.canPop()) {
+      context.pop();
+      return;
+    }
+
+    context.go('/espacios');
+  }
+
   @override
   void initState() {
     super.initState();
@@ -133,7 +142,7 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
     final espacio = _espacio;
     if (espacio == null) {
       return Scaffold(
-        appBar: AppBar(leading: const BotonVolver()),
+        appBar: AppBar(leading: BotonVolver(onPressed: _volver)),
         body: const Center(child: Texto(texto: 'No se encontró el espacio.')),
       );
     }
@@ -143,7 +152,7 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        leading: const BotonVolver(),
+        leading: BotonVolver(onPressed: _volver),
         title: Texto(texto: espacio.nombre, tipo: TipoTexto.subtitle),
       ),
       body: ListView(

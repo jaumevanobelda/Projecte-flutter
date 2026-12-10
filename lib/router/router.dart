@@ -15,6 +15,9 @@ import 'package:entrega_1/ui/reservas/ui/revision_reserva_screen.dart';
 import 'package:entrega_1/ui/reservas/models/reserva_borrador.dart';
 import 'package:entrega_1/ui/reservas/ui/seleccionar_reserva_screen.dart';
 import 'package:entrega_1/ui/reservas/viewmodels/mis_reservas_view_model.dart';
+import 'package:entrega_1/ui/reservas/viewmodels/nueva_reserva_view_model.dart';
+import 'package:entrega_1/ui/reservas/viewmodels/revision_reserva_view_model.dart';
+import 'package:entrega_1/ui/reservas/viewmodels/reserva_confirmada_view_model.dart';
 import 'package:go_router/go_router.dart';
 
 final AplicacionRepository aplicacionRepository = AplicacionRepository();
@@ -78,23 +81,38 @@ GoRouter crearRouter(SesionViewModel sesion) => GoRouter(
             ),
             GoRoute(
               path: '/reserva/:id',
-              builder: (context, state) => NuevaReservaScreen(
-                espacioId: state.pathParameters['id']!,
-                borrador: state.extra is ReservaBorrador
+              builder: (context, state) {
+                final espacioId = state.pathParameters['id']!;
+                final borrador = state.extra is ReservaBorrador
                     ? state.extra! as ReservaBorrador
-                    : null,
-              ),
+                    : null;
+                return NuevaReservaScreen(
+                  espacioId: espacioId,
+                  borrador: borrador,
+                  viewModel: NuevaReservaViewModel(
+                    espacios: aplicacionRepository.espacios,
+                    espacioId: espacioId,
+                    borrador: borrador,
+                  ),
+                );
+              },
               routes: [
                 GoRoute(
                   path: 'revision',
-                  builder: (context, state) => RevisionReservaScreen(
-                    espacioId: state.pathParameters['id']!,
-                    usuarioId: sesion.usuario!.id,
-                    aplicacion: aplicacionRepository,
-                    borrador: state.extra is ReservaBorrador
-                        ? state.extra! as ReservaBorrador
-                        : null,
-                  ),
+                  builder: (context, state) {
+                    final espacioId = state.pathParameters['id']!;
+                    final usuarioId = sesion.usuario!.id;
+                    return RevisionReservaScreen(
+                      viewModel: RevisionReservaViewModel(
+                        aplicacion: aplicacionRepository,
+                        espacioId: espacioId,
+                        usuarioId: usuarioId,
+                        borrador: state.extra is ReservaBorrador
+                            ? state.extra! as ReservaBorrador
+                            : null,
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
@@ -112,9 +130,11 @@ GoRouter crearRouter(SesionViewModel sesion) => GoRouter(
                 GoRoute(
                   path: ':id',
                   builder: (context, state) => ReservaConfirmadaScreen(
-                    reservaId: state.pathParameters['id']!,
-                    usuarioId: sesion.usuario!.id,
-                    aplicacion: aplicacionRepository,
+                    viewModel: ReservaConfirmadaViewModel(
+                      aplicacion: aplicacionRepository,
+                      reservaId: state.pathParameters['id']!,
+                      usuarioId: sesion.usuario!.id,
+                    ),
                   ),
                 ),
               ],
