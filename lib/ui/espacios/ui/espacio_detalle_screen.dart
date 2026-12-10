@@ -41,11 +41,18 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
     _galeriaController = PageController();
     _espacio = _viewModel.obtenerPorId(widget.espacioId);
     _comentarios = _espacio == null
-        ? []
-        : _viewModel.obtenerComentarios(widget.espacioId);
-    _disponibilidad = _espacio == null
-        ? []
-        : _viewModel.obtenerDisponibilidad(widget.espacioId);
+        ? <Comentario>[]
+        : List<Comentario>.of(_viewModel.obtenerComentarios(widget.espacioId));
+    _disponibilidad =
+        _espacio == null
+              ? []
+              : List<DisponibilidadDia>.of(
+                  _viewModel.obtenerDisponibilidad(widget.espacioId),
+                )
+          ..sort(
+            (primero, segundo) =>
+                primero.fecha.weekday.compareTo(segundo.fecha.weekday),
+          );
   }
 
   @override
@@ -67,7 +74,8 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
     var puntuacion = 5;
     final texto = await showDialog<String>(
       context: context,
-      builder: (context) => StatefulBuilder(
+      useRootNavigator: false,
+      builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: const Texto(
             texto: 'Añadir opinión de prueba',
@@ -105,18 +113,21 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
           ),
           actions: [
             Boton(
-              onPressed: () => context.pop(),
+              onPressed: () => Navigator.of(dialogContext).pop(),
               texto: 'Cancelar',
               tipo: TipoBoton.secundario,
             ),
             Boton(
-              onPressed: () => context.pop(textoController.text),
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(textoController.text),
               texto: 'Añadir',
             ),
           ],
         ),
       ),
     );
+
+    textoController.dispose();
 
     if (!mounted || texto == null || texto.trim().isEmpty) return;
     setState(() {
@@ -223,7 +234,7 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Texto(
-                        texto: '$precio ${espacio.moneda} / hora',
+                        texto: '$precio € / hora',
                         tipo: TipoTexto.destacado,
                       ),
                       const SizedBox(height: 12),
@@ -261,12 +272,18 @@ class _EspacioDetalleScreenState extends State<EspacioDetalleScreen> {
                   ),
                 ),
                 _Seccion(
-                  titulo: 'Disponibilidad simulada',
+                  titulo: 'Disponibilidad semanal',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: _disponibilidad
-                        .map((dia) => _DisponibilidadDia(dia: dia))
-                        .toList(),
+                    children: [
+                      const Texto(
+                        texto: 'Horarios disponibles de lunes a domingo.',
+                      ),
+                      const SizedBox(height: 12),
+                      ..._disponibilidad.map(
+                        (dia) => _DisponibilidadDia(dia: dia),
+                      ),
+                    ],
                   ),
                 ),
                 _Seccion(
@@ -446,45 +463,91 @@ class _DisponibilidadDia extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fecha =
-        '${dia.fecha.day.toString().padLeft(2, '0')}/'
-        '${dia.fecha.month.toString().padLeft(2, '0')}';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(width: 52, child: Texto(texto: fecha)),
-          Expanded(
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: dia.franjas
-                  .map(
-                    (franja) => Chip(
-                      avatar: Icon(
-                        franja.disponible
-                            ? Icons.check_circle_outline
-                            : Icons.block_outlined,
-                        size: 18,
-                      ),
-                      label: Texto(
-                        texto:
-                            '${_hora(franja.inicio)}–${_hora(franja.fin)} '
-                            '${franja.disponible ? 'Libre' : 'Ocupada'}',
-                      ),
-                      backgroundColor: franja.disponible
-                          ? Colors.green.shade100
-                          : Colors.red.shade100,
-                    ),
-                  )
-                  .toList(),
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final franjasDisponibles = dia.franjas
+        .where((franja) => franja.disponible)
+        .toList();
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 92,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 5),
+                child: Texto(
+                  texto: _nombreDia(dia.fecha.weekday),
+                  tipo: TipoTexto.subtitle,
+                ),
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: franjasDisponibles.isEmpty
+                  ? Text(
+                      'Sin horario disponible',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    )
+                  : Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: franjasDisponibles
+                          .map(
+                            (franja) => Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colorScheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.schedule_outlined,
+                                    size: 16,
+                                    color: colorScheme.onPrimaryContainer,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    '${_hora(franja.inicio)} – '
+                                    '${_hora(franja.fin)}',
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      color: colorScheme.onPrimaryContainer,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                          .toList(),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
+
+  static String _nombreDia(int dia) => const [
+    'Lunes',
+    'Martes',
+    'Miércoles',
+    'Jueves',
+    'Viernes',
+    'Sábado',
+    'Domingo',
+  ][dia - 1];
 
   static String _hora(DateTime fecha) {
     return '${fecha.hour.toString().padLeft(2, '0')}:'

@@ -7,7 +7,7 @@ espacios y preparar solicitudes de reserva. Permite recorrer el acceso,
 consultar espacios, ver su detalle, preparar una reserva, consultar reservas
 demo y revisar el perfil del usuario.
 
-**Autoría:** Jaume Vanó Belda.
+**Autoría:** Jaume Vañó Belda.
 
 El proyecto corresponde a la primera entrega del proyecto integrador y está
 orientado a demostrar la capa de presentación y la navegación entre pantallas.
@@ -35,8 +35,26 @@ flutter analyze
 flutter test
 ```
 
+`flutter analyze` muestra actualmente avisos informativos pendientes, no errores
+de compilación:
+
+- En `lib/data/services/datos_demo.dart` existen constantes con identificadores
+  como `e1_limpieza`, `e2_decoracion` o `e6_limpieza`. El analizador pide
+  lower camel case (`e1Limpieza`, por ejemplo), pero esos nombres son nombres
+  de ejemplo internos y también aparecen ligados a los datos demo. Se mantienen
+  por ahora para evitar cambios innecesarios en los identificadores simulados.
+- En `lib/ui/acceso/ui/login_screen.dart` queda una llamada `print` usada para
+  consultar el destino durante el desarrollo. Es un aviso de producción porque
+  conviene retirar los registros o sustituirlos por un logger, pero no impide
+  ejecutar, analizar ni probar la aplicación.
+
+Ambos tipos de aviso están justificados como deuda técnica visual/de desarrollo
+en este mockup. Antes de una entrega de producción deberían renombrarse las
+constantes demo y eliminarse el `print`.
+
 La aplicación utiliza Flutter Material 3 y no necesita servicios externos ni
-variables de entorno.
+variables de entorno. Los precios se muestran con el símbolo `€`; los datos
+internos conservan el código de moneda `EUR`.
 
 ## Estructura y arquitectura
 
@@ -80,7 +98,8 @@ La aplicación incluye:
 2. **Registro:** formulario de alta ficticia.
 3. **Espacios:** catálogo desplazable con seis espacios.
 4. **Detalle de espacio:** galería, datos, equipamiento, contacto,
-   disponibilidad y opiniones.
+   disponibilidad semanal de lunes a domingo con rangos de hora de inicio y
+   fin, y opiniones.
 5. **Nueva reserva:** actividad, fecha, horario, asistentes, servicios extra
    y desglose de precio.
 6. **Mis reservas:** reservas demo con horarios, estados, extras, precios y
@@ -109,29 +128,87 @@ servidor. Basta con pulsar **Iniciar sesión** sin introducir datos.
 También se puede pulsar **Crear una cuenta**, completar visualmente el
 formulario y usar **Crear cuenta demo** para entrar.
 
-Usuario demo principal:
+Usuarios disponibles para la demostración:
 
-- Nombre: `Alex Lopez`
-- Correo: `alex@example.com`
+| Usuario | Nombre | Correo | Contraseña |
+|---|---|---|---|
+| Demo principal | `Alex Lopez` | `alex@example.com` | `demo1234` |
+| Demo secundaria | `Cris Marin` | `cris@example.com` | `demo1234` |
+| Demo secundaria | `Sam Roca` | `sam@example.com` | `demo1234` |
+| Acceso rápido | `a` | `a@a.a` | `a` |
+
+Las credenciales solo se validan contra la lista simulada de
+`lib/data/services/datos_demo.dart`. Como se inicia un usuario concreto,
+**Mis reservas** muestra las reservas asociadas a ese identificador. Las demás
+funciones, opiniones y preferencias siguen siendo locales a la ejecución.
+
+El acceso vacío también puede iniciarse desde el botón **Iniciar sesión**. Para
+el registro de demostración no hace falta seleccionar ninguno de los usuarios
+anteriores.
+
+## Abrir rutas directamente
+
+El enrutador utiliza GoRouter. Con la aplicación ejecutándose se pueden probar
+las rutas públicas o protegidas escribiéndolas como ubicación inicial en el
+navegador web o desde el depurador de GoRouter:
+
+| Ruta | Pantalla | Uso |
+|---|---|---|
+| `/espacios` | Catálogo de espacios | Ruta principal del catálogo. |
+| `/espacios/e1` | Detalle de Sala Ágora | Cambia el identificador `e1` por `e2` a `e6`. |
+| `/reserva` | Seleccionar espacio | Permite elegir un espacio para empezar una reserva. |
+| `/reserva/e1` | Nueva reserva de Sala Ágora | Abre el formulario. También admite `e2` a `e6`. |
+| `/reserva/e1/revision` | Revisión | Solo recupera datos si recibe un borrador válido mediante navegación interna. |
+| `/reservas` | Mis reservas | Requiere una sesión iniciada. |
+| `/reservas/r1` | Reserva confirmada | Requiere una sesión iniciada; puede probarse `r1`, `r2` o `r3`. |
+| `/perfil` | Perfil | Requiere una sesión iniciada. |
+| `/login` | Inicio de sesión | Permite volver a entrar con uno de los usuarios demo. |
+| `/register` | Registro | Alta visual de demostración. |
+
+Las rutas protegidas son redirigidas a `/login?destino=<ruta>` si todavía no
+hay sesión. Tras iniciar sesión se vuelve automáticamente a la ruta solicitada.
+Una ruta desconocida muestra la pantalla de página no encontrada.
+
+## Comportamiento de un borrador de reserva
+
+El borrador se crea al pulsar **Confirmar solicitud demo** en el formulario y
+se envía a la revisión como dato asociado a la navegación; no se persiste en
+archivos, preferencias ni base de datos.
+
+- Si se pulsa **Volver a editar**, el borrador se devuelve al formulario y
+  sus valores se restauran.
+- El botón **Limpiar** elimina visualmente los datos del formulario después
+  de confirmarlos, pero no crea una reserva real.
+- Al volver mediante el botón de retroceso o el botón de detalle, si se han
+  cambiado datos se muestra primero la confirmación **Descartar cambios**.
+- Cambiar de sección desde la barra inferior conserva la estructura de
+  navegación de las pestañas mientras la aplicación sigue ejecutándose. No hay
+  confirmación adicional al salir con esa barra y el borrador solo existe en
+  memoria durante la sesión de navegación. Si se sale del flujo o se abre
+  directamente otra ruta sin el dato `extra`, se pierde o no puede recuperarse
+  ese borrador.
+- Al confirmar definitivamente la revisión, se crea solo un resultado de
+  demostración en memoria para mostrar la reserva confirmada; no modifica los
+  datos demo ni persiste la operación.
 
 Los espacios, reservas, comentarios y disponibilidades se cargan desde
 `lib/data/services/datos_demo.dart`.
 
 ## Criterios visuales y componentes reutilizables
 
-Se acordó una interfaz clara, con fondos claros, superficies blancas,
-contraste suficiente, tarjetas con esquinas y elevación sutil, iconos
-descriptivos y navegación consistente. Esta paleta está aplicada en el
-`ThemeData` global de `lib/main.dart` y se reutiliza en los componentes.
+La interfaz usa fondos claros, superficies blancas, contraste suficiente,
+tarjetas con esquinas y elevación sutil, iconos descriptivos y navegación
+consistente. Esta paleta está aplicada en el `ThemeData` global de
+`lib/main.dart` y se reutiliza en los componentes.
 
 | Rol | Constante Flutter | Color |
 |---|---|---|
-| Primary | `Color(0xFF2563EB)` | `#2563EB` |
-| Secondary | `Color(0xFF0EA5E9)` | `#0EA5E9` |
-| Accent/CTA | `Color(0xFFF59E0B)` | `#F59E0B` |
-| Background | `Color(0xFFF8FAFC)` | `#F8FAFC` |
+| Primary | `Color(0xFF3AA597)` | `#3AA597` |
+| Secondary | `Color(0xFF9ED8CF)` | `#9ED8CF` |
+| Tertiary | `Color(0xFF1F4E5F)` | `#1F4E5F` |
+| Background | `Color(0xFFEAF6F4)` | `#EAF6F4` |
 | Surface | `Color(0xFFFFFFFF)` | `#FFFFFF` |
-| Text | `Color(0xFF0F172A)` | `#0F172A` |
+| Text | `Color(0xFF1F4E5F)` | `#1F4E5F` |
 
 Componentes reutilizables en `lib/ui/core/ui/`:
 
@@ -149,7 +226,9 @@ Componentes reutilizables en `lib/ui/core/ui/`:
 - Inicio de sesión y registro.
 - Navegación entre las secciones principales.
 - Catálogo y detalle de espacios.
-- Galería de imágenes y disponibilidad de siete días.
+- Galería de imágenes y disponibilidad simulada de siete días, presentada por
+  día de la semana de lunes a domingo y con los rangos disponibles en formato
+  `hora inicio – hora fin`.
 - Añadir una opinión local de prueba.
 - Selección de fecha, horario, asistentes y servicios extra.
 - Cálculo visual del precio total.

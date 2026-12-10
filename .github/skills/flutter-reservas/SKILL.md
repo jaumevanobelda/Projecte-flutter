@@ -65,20 +65,21 @@ Definir la paleta en el tema global:
 
 | Rol | Color |
 |---|---|
-| Primary | `#2563EB` |
-| Secondary | `#0EA5E9` |
-| Accent/CTA | `#F59E0B` |
-| Background | `#F8FAFC` |
+| Primary | `#3AA597` |
+| Secondary | `#9ED8CF` |
+| Tertiary/Text | `#1F4E5F` |
+| Background | `#EAF6F4` |
 | Surface | `#FFFFFF` |
-| Text | `#0F172A` |
 
-Usar `#F59E0B` para acciones destacadas sin convertirlo en el color principal de toda la interfaz. Mantener fondos claros, superficies blancas y texto oscuro con contraste adecuado.
+Mantener fondos claros, superficies blancas y texto oscuro con contraste adecuado. Mostrar los importes de cara al usuario con el símbolo `€`, conservando `EUR` como código en los datos internos.
 
 ## Reglas de implementación del mockup
 
 - Priorizar la navegación y la fidelidad visual sobre la lógica de negocio.
 - No acceder a APIs, bases de datos ni servicios de autenticación.
 - No implementar todavía disponibilidad, reservas persistidas ni cambios de estado de negocio.
+- En el detalle del espacio, presentar la disponibilidad por días de la semana de lunes a domingo y cada franja como hora de inicio a hora de fin.
+- Las listas de repositorios pueden ser inmutables: crear una copia modificable antes de ordenarlas.
 - No mezclar DTOs con entidades de dominio en widgets aunque se usen modelos de ejemplo.
 - Extraer componentes repetidos y mantener los widgets enfocados.
 - Indicar claramente las acciones que son solo demostrativas.

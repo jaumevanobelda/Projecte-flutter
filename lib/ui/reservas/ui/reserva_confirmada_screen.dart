@@ -79,7 +79,7 @@ class ReservaConfirmadaScreen extends StatelessWidget {
                     etiqueta: 'Total',
                     valor:
                         '${(reserva.precioTotalCentimos / 100).toStringAsFixed(2)} '
-                        '${reserva.moneda}',
+                        '€',
                   ),
                   _DatoReserva(
                     etiqueta: 'Estado',

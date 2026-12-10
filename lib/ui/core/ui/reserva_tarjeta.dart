@@ -64,10 +64,7 @@ class ReservaTarjeta extends StatelessWidget {
                     texto: 'Contacto: ${reserva.espacio.contacto.nombre}',
                     tipo: TipoTexto.secondary,
                   ),
-                  Texto(
-                    texto: '$precio ${reserva.moneda}',
-                    tipo: TipoTexto.destacado,
-                  ),
+                  Texto(texto: '$precio €', tipo: TipoTexto.destacado),
                 ],
               ),
             ],

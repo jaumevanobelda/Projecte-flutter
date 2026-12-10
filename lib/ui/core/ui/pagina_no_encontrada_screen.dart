@@ -9,7 +9,6 @@ class PaginaNoEncontradaScreen extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -46,7 +45,7 @@ class PaginaNoEncontradaScreen extends StatelessWidget {
                     'Página no encontrada',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: const Color(0xFF0F172A),
+                      color: colorScheme.onSurface,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -54,8 +53,10 @@ class PaginaNoEncontradaScreen extends StatelessWidget {
                   Text(
                     'Puede que el enlace no sea correcto o que la página ya no esté disponible.',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyLarge
-                        ?.copyWith(color: const Color(0xFF475569), height: 1.5),
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      height: 1.5,
+                    ),
                   ),
                   const SizedBox(height: 28),
                   FilledButton.icon(

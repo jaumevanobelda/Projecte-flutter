@@ -40,17 +40,20 @@ class _MyAppState extends State<MyApp> {
       title: 'Reservas',
       builder: (context, child) => Scaffold(body: child),
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2563EB))
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3AA597))
             .copyWith(
-              primary: const Color(0xFF2563EB),
+              primary: const Color(0xFF3AA597),
               onPrimary: const Color(0xFFFFFFFF),
-              secondary: const Color(0xFF0EA5E9),
-              onSecondary: const Color(0xFF0F172A),
-              tertiary: const Color(0xFFF59E0B),
-              onTertiary: const Color(0xFF0F172A),
+              secondary: const Color(0xFF9ED8CF),
+              onSecondary: const Color(0xFF1F4E5F),
+              tertiary: const Color(0xFF1F4E5F),
+              onTertiary: const Color(0xFFFFFFFF),
               surface: const Color(0xFFFFFFFF),
-              onSurface: const Color(0xFF0F172A),
+              onSurface: const Color(0xFF1F4E5F),
+              onSurfaceVariant: const Color(0xFF1F4E5F),
+              surfaceContainerHighest: const Color(0xFFEAF6F4),
             ),
+        scaffoldBackgroundColor: const Color(0xFFEAF6F4),
         cardColor: const Color(0xFFFFFFFF),
         useMaterial3: true,
       ),

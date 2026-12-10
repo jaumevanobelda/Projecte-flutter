@@ -44,6 +44,8 @@ applyTo: "lib/**/*.dart"
 
 - Representar visualmente la asociación de una reserva con un usuario, un espacio, una fecha, una franja horaria y servicios contratados.
 - Mostrar pantallas y controles de disponibilidad como elementos de demostración, sin comprobar datos reales.
+- En el detalle del espacio, presentar la disponibilidad por días de la semana (lunes a domingo) y mostrar cada franja como hora de inicio y hora de fin.
+- Las listas devueltas por repositorios pueden ser inmutables. Crear una copia modificable antes de ordenarlas; no ordenar directamente la colección recibida.
 - Mantener la selección de fecha, franja y servicios claramente visible en el recorrido del mockup.
 - Conectar las pantallas de confirmación, detalle y listado con navegación simulada.
 
@@ -51,17 +53,17 @@ applyTo: "lib/**/*.dart"
 
 Usar esta paleta de forma consistente mediante el `ThemeData` de la aplicación y sus componentes:
 
-- Primary: `#2563EB`.
-- Secondary: `#0EA5E9`.
-- Accent/CTA: `#F59E0B`.
-- Background: `#F8FAFC`.
+- Primary: `#3AA597`.
+- Secondary: `#9ED8CF`.
+- Tertiary/Text: `#1F4E5F`.
+- Background: `#EAF6F4`.
 - Surface: `#FFFFFF`.
-- Text: `#0F172A`.
 
-- Usar el color accent principalmente para acciones importantes, confirmaciones y llamadas a la acción.
+- Usar el color primary para acciones principales y el secondary para superficies suaves o acciones secundarias.
 - Garantizar contraste suficiente entre texto, fondos, botones y estados.
 - Preferir superficies blancas, bordes y elevaciones sutiles sobre fondos claros.
 - No introducir colores nuevos sin justificar su uso como estado semántico (éxito, advertencia o error).
+- Mostrar los importes de cara al usuario con el símbolo `€`. Conservar `EUR` como código de moneda en modelos, DTOs y validaciones.
 
 ## Validación
 

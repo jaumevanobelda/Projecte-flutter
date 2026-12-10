@@ -78,7 +78,7 @@ class EspacioTarjeta extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Texto(
-                        texto: '$precio ${espacio.moneda} / hora',
+                        texto: '$precio € / hora',
                         tipo: TipoTexto.destacado,
                       ),
                       if (onTap != null)

@@ -210,8 +210,7 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
                 const SizedBox(height: 4),
                 Texto(texto: 'Aforo máximo: ${espacio.aforo}'),
                 Texto(
-                  texto:
-                      '${_precio(espacio.precioHoraCentimos)} ${espacio.moneda} / hora',
+                  texto: '${_precio(espacio.precioHoraCentimos)} € / hora',
                   tipo: TipoTexto.destacado,
                 ),
                 const SizedBox(height: 24),
@@ -359,7 +358,7 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
       contentPadding: EdgeInsets.zero,
       value: _serviciosSeleccionados.contains(servicio.id),
       title: Texto(texto: servicio.nombre),
-      subtitle: Texto(texto: '${_precio(servicio.precioCentimos)} EUR'),
+      subtitle: Texto(texto: '${_precio(servicio.precioCentimos)} €'),
       onChanged: (seleccionado) =>
           _viewModel.alternarServicio(servicio.id, seleccionado ?? false),
     );
@@ -451,18 +450,13 @@ class _ResumenReserva extends StatelessWidget {
             const SizedBox(height: 10),
             Texto(texto: 'Duración: $duracionHoras horas'),
             Texto(
-              texto:
-                  'Tarifa: ${_precio(espacio.precioHoraCentimos)} ${espacio.moneda} / hora',
+              texto: 'Tarifa: ${_precio(espacio.precioHoraCentimos)} € / hora',
             ),
-            Texto(
-              texto: 'Alquiler: ${_precio(alquilerCentimos)} ${espacio.moneda}',
-            ),
-            Texto(
-              texto: 'Extras: ${_precio(extrasCentimos)} ${espacio.moneda}',
-            ),
+            Texto(texto: 'Alquiler: ${_precio(alquilerCentimos)} €'),
+            Texto(texto: 'Extras: ${_precio(extrasCentimos)} €'),
             const Divider(height: 20),
             Texto(
-              texto: 'Total: ${_precio(totalCentimos)} ${espacio.moneda}',
+              texto: 'Total: ${_precio(totalCentimos)} €',
               tipo: TipoTexto.subtitle,
             ),
           ],

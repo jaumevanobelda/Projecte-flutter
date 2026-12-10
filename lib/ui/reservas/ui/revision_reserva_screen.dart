@@ -107,7 +107,7 @@ class _RevisionReservaScreenState extends State<RevisionReservaScreen> {
             ...extras.map(
               (extra) => _DatoRevision(
                 etiqueta: extra.nombre,
-                valor: _precio(extra.precioCentimos, espacio.moneda),
+                valor: _precio(extra.precioCentimos),
               ),
             ),
           const SizedBox(height: 20),
@@ -129,32 +129,20 @@ class _RevisionReservaScreenState extends State<RevisionReservaScreen> {
                     ),
                     _DatoRevision(
                       etiqueta: 'Tarifa por hora',
-                      valor: _precio(
-                        espacio.precioHoraCentimos,
-                        espacio.moneda,
-                      ),
+                      valor: _precio(espacio.precioHoraCentimos),
                     ),
                     _DatoRevision(
                       etiqueta: 'Alquiler',
-                      valor: _precio(
-                        borrador.alquilerCentimos(espacio),
-                        espacio.moneda,
-                      ),
+                      valor: _precio(borrador.alquilerCentimos(espacio)),
                     ),
                     _DatoRevision(
                       etiqueta: 'Extras',
-                      valor: _precio(
-                        borrador.extrasCentimos(espacio),
-                        espacio.moneda,
-                      ),
+                      valor: _precio(borrador.extrasCentimos(espacio)),
                     ),
                     const Divider(height: 24),
                     _DatoRevision(
                       etiqueta: 'Total',
-                      valor: _precio(
-                        borrador.totalCentimos(espacio),
-                        espacio.moneda,
-                      ),
+                      valor: _precio(borrador.totalCentimos(espacio)),
                       destacado: true,
                     ),
                   ],
@@ -255,5 +243,4 @@ String _fechaTexto(DateTime fecha) =>
 String _horaTexto(DateTime fecha) =>
     '${fecha.hour.toString().padLeft(2, '0')}:00';
 
-String _precio(int centimos, String moneda) =>
-    '${(centimos / 100).toStringAsFixed(2)} $moneda';
+String _precio(int centimos) => '${(centimos / 100).toStringAsFixed(2)} €';

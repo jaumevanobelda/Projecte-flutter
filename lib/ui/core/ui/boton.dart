@@ -14,17 +14,19 @@ class Boton extends StatelessWidget {
   final VoidCallback? onPressed;
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return FilledButton(
       onPressed: onPressed ?? () => (),
       style: switch (tipo) {
         TipoBoton.principal => FilledButton.styleFrom(
-          backgroundColor: Color(0xFF0563EB),
-          foregroundColor: Color(0xFFF8FAFC),
+          backgroundColor: colorScheme.primary,
+          foregroundColor: colorScheme.onPrimary,
           padding: EdgeInsets.symmetric(horizontal: 30, vertical: 20),
         ),
         TipoBoton.secundario => FilledButton.styleFrom(
-          backgroundColor: Color(0xFF0EA5E9),
-          foregroundColor: Color(0xFF0F172A),
+          backgroundColor: colorScheme.secondary,
+          foregroundColor: colorScheme.onSecondary,
           padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
         ),
         // TipoBoton.volver => FilledButton.styleFrom(backgroundColor: Color(value)),
